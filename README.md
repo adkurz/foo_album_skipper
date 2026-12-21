@@ -1,6 +1,6 @@
 # Album Skipper for foobar2000
 
-Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its two Playback menu commands let you move between albums in the active playlist.
+Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its two Playback menu commands let you move between albums, even while you browse another playlist.
 
 The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through testing and packaging the installable Windows x64 component.
 
@@ -11,7 +11,9 @@ The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through tes
 | **Playback → Skip to previous album** | The first track of the preceding album in playlist order. |
 | **Playback → Skip to next album** | The first track after the current position that belongs to a different album. |
 
-Both commands search the active playlist. They start from the focused row, even if a different track is playing. If no row has focus, they can use the current track's position only if it belongs to the active playlist. With no focused row, both commands do nothing if playback is stopped or another playlist is playing.
+If you are browsing a different playlist from the one playing, both commands start from the playing or paused track. The destination gets focus in the background playlist. The playlist you are browsing stays visible and keeps its focus and selection. If you remove the playing track from the background playlist, neither command does anything while that track continues to play.
+
+When the playing playlist is visible, both commands start from the focused row, even if a different track is playing. If no row has focus, they start from the playing or paused track. When playback is stopped, both commands require a focused row in the visible playlist.
 
 When a command finds a destination, it moves focus there without changing which rows are selected. What happens to playback depends on its current state.
 
@@ -41,6 +43,8 @@ Each uninterrupted group of tracks from the same album counts as one album for n
 Starting at **row 4**, **Skip to previous album** goes to **row 1**. The search passes the rest of Album 2, finds Album 1 at row 2 and continues back to its first row. **Skip to next album** goes to **row 5**.
 
 If row 4 has focus while row 1 is playing, **Skip to next album** focuses and plays row 5. With playback stopped, the same command only focuses row 5.
+
+Now suppose row 4 is playing and you switch to another playlist to browse it. **Skip to next album** focuses and plays row 5 in the background. Going backward from row 4 instead focuses and plays row 1. In both cases, you can continue browsing where you left off.
 
 An album can appear more than once. In the sequence `A1, A2, B1, A3, A4`, skipping forward from `B1` lands on `A3`. Skipping back from `A4` lands on `B1`. The two groups of A tracks remain separate.
 

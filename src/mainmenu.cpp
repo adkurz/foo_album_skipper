@@ -2,7 +2,7 @@
 #include <iterator>
 #include "navigation.h"
 
-DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0", "Album navigation for the active playlist.");
+DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0", "Album navigation in playlist order.");
 VALIDATE_COMPONENT_FILENAME("foo_album_skipper.dll");
 
 namespace {
@@ -22,13 +22,13 @@ constexpr album_command commands[] = {
         {0xfa11b3ad, 0xdc03, 0x4737, {0xae, 0xf5, 0xd2, 0x4d, 0xc0, 0x85, 0x9f, 0xf0}},
         direction::previous,
         "Skip to previous album",
-        "Go to the first track of the previous album in the active playlist."
+        "Go to the first track of the previous album in playlist order."
     },
     {
         {0xa2b21b3c, 0x98b6, 0x48ac, {0x8b, 0x10, 0x6f, 0xf8, 0xb8, 0x72, 0x09, 0x7b}},
         direction::next,
         "Skip to next album",
-        "Go to the first track of the next album in the active playlist."
+        "Go to the first track of the next album in playlist order."
     },
 };
 
@@ -55,28 +55,34 @@ album read_album(const file_info& info) {
 
 void skip_album(direction skip) {
     const auto playlists = playlist_manager::get();
+    const auto playback = playback_control::get();
     const auto active = playlists->get_active_playlist();
-    if (active == pfc_infinite) return;
-
-    auto start = playlists->playlist_get_focus_item(active);
-    if (start == pfc_infinite) {
-        t_size playing;
-        if (!playlists->get_playing_item_location(&playing, &start) || playing != active) return;
+    t_size playlist, start;
+    if (!playlists->get_playing_item_location(&playlist, &start)) {
+        if (active == pfc_infinite) return;
+        // A removed playing row must not redirect a background skip to the visible list.
+        if (playback->is_playing() && playlists->get_playing_playlist() != active) return;
+        playlist = active;
+        start = pfc_infinite;
     }
+    if (playlist == active) {
+        const auto focus = playlists->playlist_get_focus_item(active);
+        if (focus != pfc_infinite) start = focus;
+    }
+    if (start == pfc_infinite) return;
 
-    const auto count = playlists->playlist_get_item_count(active);
+    const auto count = playlists->playlist_get_item_count(playlist);
     const auto destination = album_skipper::find_destination(skip, start, count,
         [&](t_size row) -> std::optional<album> {
             metadb_handle_ptr track;
-            if (!playlists->playlist_get_item_handle(track, active, row)) return std::nullopt;
+            if (!playlists->playlist_get_item_handle(track, playlist, row)) return std::nullopt;
             return read_album(track->get_info_ref()->info());
         });
     if (!destination) return;
 
-    playlists->playlist_set_focus_item(active, *destination);
-    const auto playback = playback_control::get();
+    playlists->playlist_set_focus_item(playlist, *destination);
     if (playback->is_playing() && !playback->is_paused()) {
-        playlists->playlist_execute_default_action(active, *destination);
+        playlists->playlist_execute_default_action(playlist, *destination);
     }
 }
 

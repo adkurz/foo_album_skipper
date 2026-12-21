@@ -14,7 +14,7 @@ Both x64 Debug and Release builds passed. Portable foobar2000 2.26.4 x64 loaded 
 
 ## 2. Implement album navigation
 
-- [x] Search only the active playlist. Start at its focused row, falling back to the playing row only if it belongs to that playlist. Use row positions so duplicate entries remain distinct.
+- [x] Navigate from the playing or paused row when its playlist is in the background. Keep that playlist in the background. Otherwise, start at the active playlist's focused row and fall back to its playing row. Use row positions so duplicate entries remain distinct.
 - [x] Group consecutive tracks by `ALBUM` and `ALBUM ARTIST`, falling back to `ARTIST` when the album artist is missing or empty. Treat consecutive missing or empty album titles as one group regardless of artist.
 - [x] Resolve the destination before changing player state. Move forward to the next group or backward to the first row of the preceding group. Never wrap around. Leave focus and playback untouched if the start or destination is unavailable.
 - [x] Focus only the destination, keeping focus separate from selection. Start that row only when playback is running and unpaused.
@@ -24,8 +24,10 @@ Both x64 builds passed. A temporary probe in portable foobar2000 2.26.4 x64 veri
 ## 3. Verify behavior
 
 - [ ] Automate the README examples in both directions. Cover playlist boundaries, empty and single-group playlists, repeated groups and entries, artist fallback, compilations and equal titles by different album artists. Include the three-track group without album titles and a playlist with no album titles at all.
-- [ ] Check focus and playback independently, including missing focus, a different playing row and playback in another playlist. Verify that only the final destination receives actions and failed searches produce none.
-- [ ] Exercise both commands in portable foobar2000 while playing, paused and stopped. Confirm that a paused track stays at the same playback position. Fix failures and repeat the affected checks.
+- [x] Check focus and playback independently, including missing focus, a different playing row and playback in another playlist. Verify that only the final destination receives actions and failed searches produce none.
+- [x] Exercise both commands in portable foobar2000 while playing, paused and stopped. Confirm that a paused track stays at the same playback position. Fix failures and repeat the affected checks.
+
+A temporary probe in portable foobar2000 2.26.4 x64 passed 671 checks with the Release DLL. The background tests covered both directions, conflicting focus, an empty visible playlist, repeated entries, a removed playing row and paused playback. No playlist activation occurred during a skip. The probe is local to the test installation. A repeatable test suite for the repository is still pending.
 
 ## 4. Package and validate the release
 
