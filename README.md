@@ -77,3 +77,9 @@ Run the following command from the repository root.
 ```
 
 The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests, builds the x64 Release component and creates `dist/foo_album_skipper.fb2k-component`. It checks that the package contains only `x64/foo_album_skipper.dll` and that the DLL matches the Release build. You can build and run these tests without installing foobar2000.
+
+## License
+
+Album Skipper is licensed under the [MIT License](LICENSE). Copyright © 2026 Adrian Kurz.
+
+The foobar2000 SDK, pfc and Windows Template Library (WTL) retain their [own licenses](THIRD_PARTY_NOTICES.txt). The component DLL embeds both the MIT license and the third-party notices.
