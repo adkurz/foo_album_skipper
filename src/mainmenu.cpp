@@ -2,7 +2,9 @@
 #include <iterator>
 #include "navigation.h"
 
-DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0", "Album navigation in playlist order.");
+DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0",
+    "Album Skipper (foo_album_skipper) is a foobar2000 component for Windows x64. "
+    "Its two Playback menu commands let you move between albums, even while you browse another playlist.");
 VALIDATE_COMPONENT_FILENAME("foo_album_skipper.dll");
 
 namespace {
