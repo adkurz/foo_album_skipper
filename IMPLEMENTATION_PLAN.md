@@ -6,9 +6,11 @@ Work through the four steps in order. Check off each step once verified and reco
 
 ## 1. Set up the component
 
-- [ ] Create a C++20 x64 project for MSBuild with the foobar2000 SDK, ATL and an explicit WTL include path. Keep local paths, dependencies and build outputs out of version control.
-- [ ] Use the SDK's `foobar2000/foo_sample/mainmenu.cpp` as a reference. Register **Skip to previous album** and **Skip to next album** directly under **Playback**, each with its own stable GUID.
-- [ ] Build `foo_album_skipper.dll` and confirm that both commands appear in an isolated portable foobar2000 installation.
+- [x] Create a C++20 x64 project for MSBuild with the foobar2000 SDK, ATL and an explicit WTL include path. Keep local paths, dependencies and build outputs out of version control.
+- [x] Use the SDK's `foobar2000/foo_sample/mainmenu.cpp` as a reference. Register **Skip to previous album** and **Skip to next album** directly under **Playback**, each with its own stable GUID.
+- [x] Build `foo_album_skipper.dll` and confirm that both commands appear in an isolated portable foobar2000 installation.
+
+Both x64 Debug and Release builds passed. Portable foobar2000 2.26.4 x64 loaded the Release DLL. An in-player check of the standard Playback menu confirmed that each command appeared once as a direct menu item. Both are disabled until step 2 implements navigation.
 
 ## 2. Implement album navigation
 
