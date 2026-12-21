@@ -39,8 +39,14 @@ Both x64 component builds passed. A separate local probe in portable foobar2000 
 
 ## 4. Package and validate the release
 
-- [ ] Automate the x64 Release build and packaging in `build.ps1`. Verify that the resulting `dist/foo_album_skipper.fb2k-component` contains the intended release DLL in the layout required by foobar2000.
-- [ ] Install the packaged file in a clean portable x64 foobar2000 installation. Restart the player, verify that the component loads and run both commands against the README example. From row 4, expect row 1 going backward and row 5 going forward.
-- [ ] Update the README with build and installation instructions. Report the package path, automated test results, component build result, in-player checks and any remaining gaps.
+- [x] Automate the x64 Release build and packaging in `build.ps1`. Verify that the resulting `dist/foo_album_skipper.fb2k-component` contains the intended release DLL in the layout required by foobar2000.
+- [ ] Install the packaged file through **Preferences → Components → Install** in a clean portable x64 foobar2000 installation. Restart the player, verify that the component loads and run both commands against the README example. From row 4, expect row 1 going backward and row 5 going forward.
+- [x] Update the README with build and installation instructions. Report the package path, automated test results, component build result, in-player checks and any remaining gaps.
+
+The [build script](build.ps1) passed under Windows PowerShell 5.1 and PowerShell 7, including all 182 navigation checks. A clean x64 Release build also passed with a separate SDK tree and no local `Directory.Build.targets`. The only entry in `dist/foo_album_skipper.fb2k-component` is `x64/foo_album_skipper.dll`. Its SHA-256 hash matched the Release DLL.
+
+A temporary test component used portable foobar2000 2.26.4 x64's ZIP reader to extract the package and copied the x64 DLL into the fresh portable profile. After restart, both commands were enabled directly under Playback and all 671 in-player checks passed, including row 4 to row 1 and row 4 to row 5.
+
+The installation dialog remains unverified. Desktop automation assigned the same application identifier to the portable and regular players and could not bind to the portable window. The probe selected the x64 payload itself, so the player's choice of payload during installation still needs confirmation.
 
 The release is ready when the packaged component installs, loads after restart and passes the navigation checks. Leave the user's regular installation and profile untouched.

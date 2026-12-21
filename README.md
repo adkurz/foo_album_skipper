@@ -4,6 +4,13 @@ Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. I
 
 The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through testing and packaging the installable Windows x64 component.
 
+## Installation
+
+1. Open the Windows x64 copy of foobar2000 where you want to use Album Skipper.
+2. Go to **File → Preferences → Components** and choose **Install…**.
+3. Select `foo_album_skipper.fb2k-component` without unpacking it. If you built it yourself, the file is in `dist`.
+4. Choose **OK** and confirm the restart. Open **Playback** and check that **Skip to previous album** and **Skip to next album** are available.
+
 ## Playback menu
 
 | Command | Destination |
@@ -53,3 +60,22 @@ An album can appear more than once. In the sequence `A1, A2, B1, A3, A4`, skippi
 Consecutive tracks with a missing or empty `ALBUM` tag count as one album, even if their artists differ. If every track lacks an album title, the playlist contains just one group and neither command does anything.
 
 Suppose three tracks without an album title sit between Album 1 and Album 2. Skipping forward from Album 1 or backward from Album 2 lands on the first of those three tracks. From any of the three, skipping back goes to the first track of Album 1 and skipping forward goes to the first track of Album 2.
+
+## Building from source
+
+Use Windows PowerShell 5.1 or PowerShell 7 and Visual Studio 2026 with MSBuild, the MSVC v145 x64 C++ toolset, ATL and a Windows SDK. The project uses C++20.
+
+Extract the [foobar2000 SDK](https://www.foobar2000.org/SDK) and WTL outside the repository. The build looks for the following directories by default. To use different locations, set the corresponding environment variables in your PowerShell session before running the script.
+
+| Environment variable | Default directory | Expected contents |
+| --- | --- | --- |
+| `Foobar2000SDK` | `$HOME\Dev\fb2k\SDK` | The `foobar2000` and `pfc` directories |
+| `WTLInclude` | `$HOME\Dev\fb2k\WTL\Include` | WTL headers including `atlapp.h` |
+
+Run the following command from the repository root.
+
+```powershell
+.\build.ps1
+```
+
+The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests, builds the x64 Release component and creates `dist/foo_album_skipper.fb2k-component`. It checks that the package contains only `x64/foo_album_skipper.dll` and that the DLL matches the Release build. You can build and run these tests without installing foobar2000.
