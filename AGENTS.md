@@ -1,5 +1,7 @@
 # Working on foo_album_skipper
 
+For implementation work, start with the [implementation plan](IMPLEMENTATION_PLAN.md) and resume at the first unchecked item.
+
 ## Scope and language
 
 - Read [README.md](README.md) before changing navigation behavior. Keep the examples and command names consistent with the implementation.

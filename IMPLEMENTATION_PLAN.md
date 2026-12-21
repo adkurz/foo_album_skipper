@@ -1,0 +1,32 @@
+# Album Skipper implementation plan
+
+The goal is an installable `dist/foo_album_skipper.fb2k-component` for foobar2000 on Windows x64. The [README](README.md) defines the expected behavior and examples. Follow [AGENTS.md](AGENTS.md) for development and verification.
+
+Work through the four steps in order. Check off each step once verified and record any outstanding issues here before handing off.
+
+## 1. Set up the component
+
+- [ ] Create a C++20 x64 project for MSBuild with the foobar2000 SDK, ATL and an explicit WTL include path. Keep local paths, dependencies and build outputs out of version control.
+- [ ] Use the SDK's `foobar2000/foo_sample/mainmenu.cpp` as a reference. Register **Skip to previous album** and **Skip to next album** directly under **Playback**, each with its own stable GUID.
+- [ ] Build `foo_album_skipper.dll` and confirm that both commands appear in an isolated portable foobar2000 installation.
+
+## 2. Implement album navigation
+
+- [ ] Search only the active playlist. Start at its focused row, falling back to the playing row only if it belongs to that playlist. Use row positions so duplicate entries remain distinct.
+- [ ] Group consecutive tracks by `ALBUM` and `ALBUM ARTIST`, falling back to `ARTIST` when the album artist is missing or empty. Treat consecutive missing or empty album titles as one group regardless of artist.
+- [ ] Resolve the destination before changing player state. Move forward to the next group or backward to the first row of the preceding group. Never wrap around. Leave focus and playback untouched if the start or destination is unavailable.
+- [ ] Focus only the destination, keeping focus separate from selection. Start that row only when playback is running and unpaused.
+
+## 3. Verify behavior
+
+- [ ] Automate the README examples in both directions. Cover playlist boundaries, empty and single-group playlists, repeated groups and entries, artist fallback, compilations and equal titles by different album artists. Include the three-track group without album titles and a playlist with no album titles at all.
+- [ ] Check focus and playback independently, including missing focus, a different playing row and playback in another playlist. Verify that only the final destination receives actions and failed searches produce none.
+- [ ] Exercise both commands in portable foobar2000 while playing, paused and stopped. Confirm that a paused track stays at the same playback position. Fix failures and repeat the affected checks.
+
+## 4. Package and validate the release
+
+- [ ] Automate the x64 Release build and packaging in `build.ps1`. Verify that the resulting `dist/foo_album_skipper.fb2k-component` contains the intended release DLL in the layout required by foobar2000.
+- [ ] Install the packaged file in a clean portable x64 foobar2000 installation. Restart the player, verify that the component loads and run both commands against the README example. From row 4, expect row 1 going backward and row 5 going forward.
+- [ ] Update the README with build and installation instructions. Report the package path, automated test results, component build result, in-player checks and any remaining gaps.
+
+The release is ready when the packaged component installs, loads after restart and passes the navigation checks. Leave the user's regular installation and profile untouched.

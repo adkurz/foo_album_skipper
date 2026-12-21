@@ -2,6 +2,8 @@
 
 Album Skipper (`foo_album_skipper`) is a planned Windows component for moving between albums in a playlist. This repository currently documents the intended behavior. The component has yet to be implemented.
 
+The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through testing and packaging the installable Windows x64 component.
+
 ## Playback menu
 
 | Command | Destination |
