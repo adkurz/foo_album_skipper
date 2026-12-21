@@ -1,0 +1,209 @@
+#include "../src/navigation.h"
+
+#include <array>
+#include <initializer_list>
+#include <iostream>
+#include <string_view>
+
+namespace {
+
+using namespace album_skipper;
+using std::size_t;
+
+// Keep missing fields (nullptr) distinct from fields containing an empty value.
+struct track {
+    const char* title;
+    const char* album_artist = nullptr;
+    const char* artist = nullptr;
+
+    size_t meta_find(std::string_view name) const {
+        if (name == "ALBUM" && title) return 0;
+        if (name == "ALBUM ARTIST" && album_artist) return 1;
+        if (name == "ARTIST" && artist) return 2;
+        return no_index;
+    }
+
+    size_t meta_enum_value_count(size_t) const { return 1; }
+    const char* meta_enum_value(size_t field, size_t) const {
+        return std::array{title, album_artist, artist}.at(field);
+    }
+};
+
+using playlist = std::vector<const track*>;
+
+// Use README row numbers throughout the fixtures. Zero means no row.
+struct state {
+    size_t focus = 0;
+    size_t playing = 0;
+    bool paused = false;
+    bool background = false;
+    size_t background_focus = 0;
+};
+
+struct action {
+    std::string_view name;
+    size_t list;
+    size_t row;
+    bool operator==(const action&) const = default;
+};
+
+struct player {
+    const playlist& rows;
+    state initial;
+    std::vector<action> actions;
+
+    bool is_playing() const { return initial.playing != 0 || initial.background; }
+    bool is_paused() const { return initial.paused; }
+    size_t get_active_playlist() const { return 0; }
+    size_t get_playing_playlist() const { return initial.background ? 1 : 0; }
+    bool get_playing_item_location(size_t* list, size_t* row) const {
+        if (!initial.playing) return false;
+        *list = get_playing_playlist();
+        *row = initial.playing - 1;
+        return true;
+    }
+    size_t playlist_get_focus_item(size_t list) const {
+        const auto row = list == 0 ? initial.focus : initial.background_focus;
+        return row ? row - 1 : no_index;
+    }
+    size_t playlist_get_item_count(size_t) const { return rows.size(); }
+    void playlist_set_focus_item(size_t list, size_t row) {
+        actions.push_back({"focus", list, row + 1});
+    }
+    void playlist_execute_default_action(size_t list, size_t row) {
+        actions.push_back({"play", list, row + 1});
+    }
+};
+
+int checks = 0;
+int failures = 0;
+
+void describe(const std::vector<action>& actions) {
+    if (actions.empty()) std::cerr << " no actions";
+    for (const auto& a : actions) {
+        std::cerr << " " << a.name << " playlist " << a.list << " row " << a.row;
+    }
+}
+
+void check(std::string_view name, const playlist& rows, state initial,
+           direction skip, size_t destination) {
+    player host{rows, initial, {}};
+    const size_t expected_list = initial.background ? 1 : 0;
+    bool wrong_playlist = false;
+    skip_album(skip, host, host, [&](size_t list, size_t row) -> std::optional<album> {
+        if (list != expected_list) wrong_playlist = true;
+        const auto item = rows.at(row);
+        if (!item) return std::nullopt;
+        return read_album(*item);
+    });
+
+    std::vector<action> expected;
+    if (destination) {
+        expected.push_back({"focus", expected_list, destination});
+        if (initial.playing && !initial.paused) expected.push_back({"play", expected_list, destination});
+    }
+    ++checks;
+    if (wrong_playlist || host.actions != expected) {
+        ++failures;
+        std::cerr << name << (skip == direction::previous ? " previous" : " next")
+                  << " (focus " << initial.focus << ", playing " << initial.playing
+                  << ", paused " << initial.paused << ") expected";
+        describe(expected);
+        std::cerr << ", got";
+        describe(host.actions);
+        if (wrong_playlist) std::cerr << " (read from the wrong playlist)";
+        std::cerr << '\n';
+    }
+}
+
+void both(std::string_view name, const playlist& rows, state initial, size_t previous, size_t next) {
+    check(name, rows, initial, direction::previous, previous);
+    check(name, rows, initial, direction::next, next);
+}
+
+struct example {
+    const track* item;
+    size_t previous;
+    size_t next;
+};
+
+void every_row(std::string_view name, std::initializer_list<example> examples) {
+    playlist rows;
+    for (const auto& e : examples) rows.push_back(e.item);
+    size_t row = 0;
+    for (const auto& e : examples) {
+        ++row;
+        both(name, rows, {.focus = row}, e.previous, e.next);
+        both(name, rows, {.playing = row}, e.previous, e.next);
+    }
+}
+
+constexpr track a1{"Album 1"}, a2{"Album 1"}, b1{"Album 2"}, b2{"Album 2"};
+constexpr track c1{"Album 3"}, c2{"Album 3"};
+
+void album_examples() {
+    both("empty", {}, {}, 0, 0);
+    both("empty with stale focus", {}, {.focus = 1}, 0, 0);
+    every_row("README", {
+        {&a1, 0, 3}, {&a2, 0, 3}, {&b1, 1, 5}, {&b2, 1, 5}, {&c1, 3, 0}, {&c2, 3, 0}
+    });
+    every_row("single album", {{&a1, 0, 0}, {&a2, 0, 0}});
+    const track a3{"Album 1"}, a4{"Album 1"};
+    every_row("repeated album", {
+        {&a1, 0, 3}, {&a2, 0, 3}, {&b1, 1, 4}, {&a3, 3, 0}, {&a4, 3, 0}
+    });
+    every_row("repeated entries", {
+        {&a1, 0, 3}, {&a2, 0, 3}, {&b1, 1, 4}, {&a1, 3, 0}, {&a2, 3, 0}
+    });
+
+    const track x{nullptr, "X", "One"}, y{"", "Y", "Two"}, z{nullptr, nullptr, "Three"};
+    every_row("untitled group", {
+        {&a1, 0, 3}, {&a2, 0, 3}, {&x, 1, 6}, {&y, 1, 6}, {&z, 1, 6}, {&b1, 3, 0}, {&b2, 3, 0}
+    });
+    every_row("all untitled", {{&x, 0, 0}, {&y, 0, 0}, {&z, 0, 0}});
+
+    const track one{"Greatest Hits", "A", "X"}, two{"Greatest Hits", "A", "Y"};
+    const track three{"Greatest Hits", "B", "Y"}, four{"Greatest Hits", nullptr, "B"};
+    const track five{"Greatest Hits", "", "C"}, six{"Greatest Hits", nullptr, "C"};
+    every_row("compilation, equal titles and artist fallback", {
+        {&one, 0, 3}, {&two, 0, 3}, {&three, 1, 5}, {&four, 1, 5}, {&five, 3, 0}, {&six, 3, 0}
+    });
+    const track other{"Live", "A", "X"};
+    every_row("different titles by one artist", {{&one, 0, 2}, {&other, 1, 0}});
+}
+
+void playback_examples() {
+    const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
+    both("stopped without focus", rows, {}, 0, 0);
+    both("removed background row", rows, {.focus = 4, .background = true}, 0, 0);
+    for (bool paused : {false, true}) {
+        both("focus takes priority", rows, {.focus = 4, .playing = 1, .paused = paused}, 1, 5);
+        both("focus in last album", rows, {.focus = 6, .playing = 4, .paused = paused}, 3, 0);
+        both("playing row fallback", rows, {.playing = 4, .paused = paused}, 1, 5);
+        for (size_t focus : {0, 2}) {
+            both("background playback", rows, {
+                .focus = focus, .playing = 4, .paused = paused, .background = true, .background_focus = 6
+            }, 1, 5);
+        }
+    }
+}
+
+void lookup_failures() {
+    both("stale focus", {&a1, &b1}, {.focus = 3, .playing = 1}, 0, 0);
+    for (size_t bad = 0; bad < 4; ++bad) {
+        playlist rows{&a1, &a2, &a1, &b1};
+        rows[bad] = nullptr;
+        check("failed lookup", rows, {.playing = 1}, direction::next, 0);
+        check("failed lookup", rows, {.playing = 4}, direction::previous, 0);
+    }
+}
+
+} // namespace
+
+int main() {
+    album_examples();
+    playback_examples();
+    lookup_failures();
+    std::cout << checks << " navigation checks, " << failures << " failures\n";
+    return failures ? 1 : 0;
+}

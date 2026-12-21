@@ -23,11 +23,19 @@ Both x64 builds passed. A temporary probe in portable foobar2000 2.26.4 x64 veri
 
 ## 3. Verify behavior
 
-- [ ] Automate the README examples in both directions. Cover playlist boundaries, empty and single-group playlists, repeated groups and entries, artist fallback, compilations and equal titles by different album artists. Include the three-track group without album titles and a playlist with no album titles at all.
+- [x] Automate the README examples in both directions. Cover playlist boundaries, empty and single-group playlists, repeated groups and entries, artist fallback, compilations and equal titles by different album artists. Include the three-track group without album titles and a playlist with no album titles at all.
 - [x] Check focus and playback independently, including missing focus, a different playing row and playback in another playlist. Verify that only the final destination receives actions and failed searches produce none.
 - [x] Exercise both commands in portable foobar2000 while playing, paused and stopped. Confirm that a paused track stays at the same playback position. Fix failures and repeat the affected checks.
 
-A temporary probe in portable foobar2000 2.26.4 x64 passed 671 checks with the Release DLL. The background tests covered both directions, conflicting focus, an empty visible playlist, repeated entries, a removed playing row and paused playback. No playlist activation occurred during a skip. The probe is local to the test installation. A repeatable test suite for the repository is still pending.
+Run the [navigation tests](tests/navigation_tests.cpp) from the repository root in a Visual Studio 2026 Developer PowerShell with the v145 C++ toolset. The test project uses the component's navigation code with simulated player services and requires no foobar2000 installation or SDK.
+
+```powershell
+msbuild .\tests\navigation_tests.vcxproj /t:Test /p:Configuration=Release /p:Platform=x64
+```
+
+All 182 automated checks passed. They compare the full sequence of focus and playback calls with the expected actions for each command, including cases where a row cannot be read.
+
+Both x64 component builds passed. A separate local probe in portable foobar2000 2.26.4 x64 passed 671 checks with the Release DLL. The background tests covered both directions, conflicting focus, an empty visible playlist, repeated entries, a removed playing row and paused playback. The visible playlist kept its focus and selection without any playlist activation during a skip. Paused playback stayed on the same track at the same position.
 
 ## 4. Package and validate the release
 

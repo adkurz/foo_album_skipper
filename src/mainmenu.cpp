@@ -32,58 +32,15 @@ constexpr album_command commands[] = {
     },
 };
 
-std::vector<std::string> tag_values(const file_info& info, const char* name) {
-    std::vector<std::string> values;
-    const auto field = info.meta_find(name);
-    if (field == pfc_infinite) return values;
-    const auto count = info.meta_enum_value_count(field);
-    for (t_size i = 0; i < count; ++i) {
-        const auto value = info.meta_enum_value(field, i);
-        if (*value) values.emplace_back(value);
-    }
-    return values;
-}
-
-album read_album(const file_info& info) {
-    album result;
-    result.title = tag_values(info, "ALBUM");
-    if (result.title.empty()) return result;
-    result.artist = tag_values(info, "ALBUM ARTIST");
-    if (result.artist.empty()) result.artist = tag_values(info, "ARTIST");
-    return result;
-}
-
 void skip_album(direction skip) {
     const auto playlists = playlist_manager::get();
     const auto playback = playback_control::get();
-    const auto active = playlists->get_active_playlist();
-    t_size playlist, start;
-    if (!playlists->get_playing_item_location(&playlist, &start)) {
-        if (active == pfc_infinite) return;
-        // A removed playing row must not redirect a background skip to the visible list.
-        if (playback->is_playing() && playlists->get_playing_playlist() != active) return;
-        playlist = active;
-        start = pfc_infinite;
-    }
-    if (playlist == active) {
-        const auto focus = playlists->playlist_get_focus_item(active);
-        if (focus != pfc_infinite) start = focus;
-    }
-    if (start == pfc_infinite) return;
-
-    const auto count = playlists->playlist_get_item_count(playlist);
-    const auto destination = album_skipper::find_destination(skip, start, count,
-        [&](t_size row) -> std::optional<album> {
+    album_skipper::skip_album(skip, *playlists, *playback,
+        [&](t_size playlist, t_size row) -> std::optional<album> {
             metadb_handle_ptr track;
             if (!playlists->playlist_get_item_handle(track, playlist, row)) return std::nullopt;
-            return read_album(track->get_info_ref()->info());
+            return album_skipper::read_album(track->get_info_ref()->info());
         });
-    if (!destination) return;
-
-    playlists->playlist_set_focus_item(playlist, *destination);
-    if (playback->is_playing() && !playback->is_paused()) {
-        playlists->playlist_execute_default_action(playlist, *destination);
-    }
 }
 
 class album_menu : public mainmenu_commands {
