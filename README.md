@@ -2,8 +2,6 @@
 
 Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its two Playback menu commands let you move between albums, even while you browse another playlist.
 
-The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through testing and packaging the installable Windows x64 component.
-
 ## Installation
 
 1. Open the Windows x64 copy of foobar2000 where you want to use Album Skipper.
