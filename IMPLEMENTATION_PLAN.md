@@ -10,14 +10,16 @@ Work through the four steps in order. Check off each step once verified and reco
 - [x] Use the SDK's `foobar2000/foo_sample/mainmenu.cpp` as a reference. Register **Skip to previous album** and **Skip to next album** directly under **Playback**, each with its own stable GUID.
 - [x] Build `foo_album_skipper.dll` and confirm that both commands appear in an isolated portable foobar2000 installation.
 
-Both x64 Debug and Release builds passed. Portable foobar2000 2.26.4 x64 loaded the Release DLL. An in-player check of the standard Playback menu confirmed that each command appeared once as a direct menu item. Both are disabled until step 2 implements navigation.
+Both x64 Debug and Release builds passed. Portable foobar2000 2.26.4 x64 loaded the Release DLL. An in-player check of the standard Playback menu confirmed that each command appeared once as a direct menu item.
 
 ## 2. Implement album navigation
 
-- [ ] Search only the active playlist. Start at its focused row, falling back to the playing row only if it belongs to that playlist. Use row positions so duplicate entries remain distinct.
-- [ ] Group consecutive tracks by `ALBUM` and `ALBUM ARTIST`, falling back to `ARTIST` when the album artist is missing or empty. Treat consecutive missing or empty album titles as one group regardless of artist.
-- [ ] Resolve the destination before changing player state. Move forward to the next group or backward to the first row of the preceding group. Never wrap around. Leave focus and playback untouched if the start or destination is unavailable.
-- [ ] Focus only the destination, keeping focus separate from selection. Start that row only when playback is running and unpaused.
+- [x] Search only the active playlist. Start at its focused row, falling back to the playing row only if it belongs to that playlist. Use row positions so duplicate entries remain distinct.
+- [x] Group consecutive tracks by `ALBUM` and `ALBUM ARTIST`, falling back to `ARTIST` when the album artist is missing or empty. Treat consecutive missing or empty album titles as one group regardless of artist.
+- [x] Resolve the destination before changing player state. Move forward to the next group or backward to the first row of the preceding group. Never wrap around. Leave focus and playback untouched if the start or destination is unavailable.
+- [x] Focus only the destination, keeping focus separate from selection. Start that row only when playback is running and unpaused.
+
+Both x64 builds passed. A temporary probe in portable foobar2000 2.26.4 x64 verified both enabled commands with the Release DLL, including the README examples, focus and selection, and playing, paused and stopped states. A separate local check covered all sequences of up to nine rows drawn from two albums and untitled tracks, as well as simulated lookup failures. The repeatable test suite remains part of step 3.
 
 ## 3. Verify behavior
 

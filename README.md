@@ -1,6 +1,6 @@
 # Album Skipper for foobar2000
 
-Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. The current build adds two commands to the Playback menu. Both are disabled until album navigation is implemented. The examples below describe the planned behavior.
+Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its two Playback menu commands let you move between albums in the active playlist.
 
 The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through testing and packaging the installable Windows x64 component.
 
@@ -13,7 +13,7 @@ The [implementation plan](IMPLEMENTATION_PLAN.md) tracks development through tes
 
 Both commands search the active playlist. They start from the focused row, even if a different track is playing. If no row has focus, they can use the current track's position only if it belongs to the active playlist. With no focused row, both commands do nothing if playback is stopped or another playlist is playing.
 
-When a command finds a destination, it always moves focus there. What happens to playback depends on its current state.
+When a command finds a destination, it moves focus there without changing which rows are selected. What happens to playback depends on its current state.
 
 | Playback state | Result |
 | --- | --- |
