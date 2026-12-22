@@ -17,7 +17,7 @@ For implementation work, start with the [implementation plan](IMPLEMENTATION_PLA
 - Keep background skips in the source playlist without activating it. Preserve the visible playlist's focus and keep selection unchanged in both playlists.
 - Group consecutive tracks with a missing or empty `ALBUM` tag as one album regardless of artist. For tracks with an album title, compare `ALBUM` and `ALBUM ARTIST`. Fall back to `ARTIST` when `ALBUM ARTIST` is missing or empty.
 - Separate destination lookup from actions in foobar2000. Resolve the final row without changing player state. For a backward skip, find the preceding album and then the beginning of that contiguous group.
-- Check the active playback order by GUID on each command. Only **Repeat (playlist)** allows wrapping forward from the last album to the first or backward from the first to the last. Keep matching groups at opposite ends separate. A single group has no destination.
+- Check the active playback order by GUID on each command. Wrap forward from the last album to the first and backward from the first to the last only in **Repeat (playlist)** and **Repeat (track)**. Preserve the active playback order. Keep matching groups at opposite ends separate. A single group has no destination.
 - If lookup fails, leave focus and playback untouched. On success, focus the destination and start playing it, even after Pause or Stop. Never issue repeated player transport commands to search.
 
 ## Verification
@@ -25,7 +25,7 @@ For implementation work, start with the [implementation plan](IMPLEMENTATION_PLA
 - For navigation changes, test the README examples in both directions. Cover first and last groups, a single album, missing album information, repeated groups and an empty playlist.
 - Test equal album titles with different album artists, compilations with a shared album artist and the fallback to track artist.
 - Test both directions into and out of a group of three tracks with different artists and missing or empty album titles. Verify that neither command acts when the entire playlist lacks album titles.
-- Test both boundaries with **Repeat (playlist)** enabled and disabled, including **Repeat (track)**. Cover matching groups at opposite ends and a single group.
+- Test both boundaries in **Repeat (playlist)** and **Repeat (track)**. Verify that neither command wraps in any other playback order. Cover matching groups at opposite ends and a single group.
 - Before the first track plays, verify that both commands use focus and do nothing without it. During playback, while paused and after Stop, test both directions with missing or conflicting focus. After Stop, verify that skips follow a reordered entry and do nothing if the entry or its playlist was removed.
 - Repeat the playback checks with the source playlist in the background and a different row focused there. Verify that the visible playlist stays active and retains its focus and selection.
 - Verify that a successful skip focuses and plays the destination in all three playback states. A failed skip while paused must preserve the paused track and playback position.

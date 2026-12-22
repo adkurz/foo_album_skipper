@@ -22,9 +22,9 @@ When a command finds a destination, it focuses that row and starts playing it, e
 
 Album Skipper remembers the exact playlist entry, even if the same track appears more than once. If you reorder the playlist after stopping, the commands follow that entry to its new position. If you remove the entry or its playlist, neither command does anything until you play another track.
 
-With **Playback → Order → Repeat (playlist)** selected, skipping forward from the last album takes you to the first track of the first album. Skipping backward from the first album takes you to the first track of the last album. In all other playback modes, including **Repeat (track)**, the commands stop at the playlist boundaries.
+If you select **Repeat (playlist)** or **Repeat (track)** under **Playback → Order**, skipping forward from the last album takes you to the first track of the first album. Skipping backward from the first album takes you to the first track of the last album. The selected playback order stays in effect. In all other modes, the commands stop at the playlist boundaries.
 
-The search finishes before focus or playback changes. You never hear intermediate tracks or see focus move through them. If there is no starting position or no suitable destination, nothing changes. This includes playlists with only one album or no album information, even when the playlist repeats.
+The search finishes before focus or playback changes. You never hear intermediate tracks or see focus move through them. If there is no starting position or no suitable destination, nothing changes. Playlists with only one album or no album information have no destination, even when repeat is enabled.
 
 ## How playlist order determines the destination
 
@@ -43,7 +43,7 @@ Each uninterrupted group of tracks from the same album counts as one album for n
 
 Starting at **row 4**, **Skip to previous album** goes to **row 1**. The search passes the rest of Album 2, finds Album 1 at row 2 and continues back to its first row. **Skip to next album** goes to **row 5**.
 
-With **Repeat (playlist)** selected, skipping forward from row 5 or 6 goes to row 1. Skipping backward from row 1 or 2 goes to row 5.
+In either repeat mode, skipping forward from row 5 or 6 goes to row 1. Skipping backward from row 1 or 2 goes to row 5.
 
 If row 4 has focus while row 1 is playing, **Skip to next album** focuses and plays row 3. The same applies if you pause or stop on row 1 before using the command.
 

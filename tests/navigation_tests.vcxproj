@@ -29,6 +29,7 @@
   <ItemGroup>
     <ClCompile Include="navigation_tests.cpp" />
     <ClInclude Include="..\src\navigation.h" />
+    <ClInclude Include="..\src\playback_order.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="Test" DependsOnTargets="Build">

@@ -50,6 +50,7 @@
   <ItemGroup>
     <ClCompile Include="src\mainmenu.cpp" />
     <ClInclude Include="src\navigation.h" />
+    <ClInclude Include="src\playback_order.h" />
     <ResourceCompile Include="licenses.rc" />
     <ProjectReference Include="$(Foobar2000SDK)\pfc\pfc.vcxproj" />
     <ProjectReference Include="$(Foobar2000SDK)\foobar2000\foobar2000_component_client\foobar2000_component_client.vcxproj" />

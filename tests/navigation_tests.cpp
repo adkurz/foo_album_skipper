@@ -1,4 +1,5 @@
 #include "../src/navigation.h"
+#include "../src/playback_order.h"
 
 #include <array>
 #include <initializer_list>
@@ -40,7 +41,7 @@ struct state {
     size_t background_focus = 0;
     size_t last_played = 0;
     bool removed = false;
-    bool repeat_playlist = false;
+    GUID order{};
 };
 
 struct action {
@@ -103,7 +104,7 @@ void check(std::string_view name, const playlist& rows, state initial,
         if (!item) return std::nullopt;
         return read_album(*item);
     };
-    skip_album(skip, host, host, last_played, initial.repeat_playlist, album_at);
+    skip_album(skip, host, host, last_played, allows_wrap(initial.order), album_at);
 
     std::vector<action> expected;
     if (destination) {
@@ -116,6 +117,8 @@ void check(std::string_view name, const playlist& rows, state initial,
         std::cerr << name << (skip == direction::previous ? " previous" : " next")
                   << " (focus " << initial.focus << ", playing " << initial.playing
                   << ", paused " << initial.paused << ", last played " << initial.last_played
+                  << ", order " << (initial.order == repeat_track_id ? "repeat track" :
+                                    initial.order == repeat_playlist_id ? "repeat playlist" : "other")
                   << ") expected";
         describe(expected);
         std::cerr << ", got";
@@ -136,15 +139,15 @@ struct example {
     size_t next;
 };
 
-void every_row(std::string_view name, std::initializer_list<example> examples, bool repeat = false) {
+void every_row(std::string_view name, std::initializer_list<example> examples, GUID order = {}) {
     playlist rows;
     for (const auto& e : examples) rows.push_back(e.item);
     size_t row = 0;
     for (const auto& e : examples) {
         ++row;
-        both(name, rows, {.focus = row, .repeat_playlist = repeat}, e.previous, e.next);
-        both(name, rows, {.playing = row, .repeat_playlist = repeat}, e.previous, e.next);
-        both(name, rows, {.last_played = row, .repeat_playlist = repeat}, e.previous, e.next);
+        both(name, rows, {.focus = row, .order = order}, e.previous, e.next);
+        both(name, rows, {.playing = row, .order = order}, e.previous, e.next);
+        both(name, rows, {.last_played = row, .order = order}, e.previous, e.next);
     }
 }
 
@@ -182,33 +185,41 @@ void album_examples() {
     every_row("different titles by one artist", {{&one, 0, 2}, {&other, 1, 0}});
 }
 
-void repeat_examples() {
-    both("repeat empty", {}, {.focus = 1, .repeat_playlist = true}, 0, 0);
+void repeat_examples(GUID order) {
+    both("repeat empty", {}, {.focus = 1, .order = order}, 0, 0);
     every_row("repeat README", {
         {&a1, 5, 3}, {&a2, 5, 3}, {&b1, 1, 5}, {&b2, 1, 5}, {&c1, 3, 1}, {&c2, 3, 1}
-    }, true);
+    }, order);
     every_row("repeat matching ends", {
         {&a1, 4, 3}, {&a2, 4, 3}, {&b1, 1, 4}, {&a1, 3, 1}, {&a2, 3, 1}
-    }, true);
-    every_row("repeat two tracks", {{&a1, 2, 2}, {&b1, 1, 1}}, true);
-    every_row("repeat single track", {{&a1, 0, 0}}, true);
-    every_row("repeat single album", {{&a1, 0, 0}, {&a2, 0, 0}}, true);
+    }, order);
+    every_row("repeat two tracks", {{&a1, 2, 2}, {&b1, 1, 1}}, order);
+    every_row("repeat single track", {{&a1, 0, 0}}, order);
+    every_row("repeat single album", {{&a1, 0, 0}, {&a2, 0, 0}}, order);
     const track x{nullptr, "X"}, y{"", "Y"}, z{nullptr, "Z"};
-    every_row("repeat all untitled", {{&x, 0, 0}, {&y, 0, 0}, {&z, 0, 0}}, true);
+    every_row("repeat all untitled", {{&x, 0, 0}, {&y, 0, 0}, {&z, 0, 0}}, order);
     every_row("repeat untitled last group", {
         {&a1, 2, 2}, {&x, 1, 1}, {&y, 1, 1}, {&z, 1, 1}
-    }, true);
+    }, order);
     const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
     for (size_t focus : {0, 2}) {
         both("repeat paused in background", rows, {
             .focus = focus, .playing = 1, .paused = true, .background = true,
-            .background_focus = 4, .repeat_playlist = true
+            .background_focus = 4, .order = order
         }, 5, 3);
         both("repeat stopped in background", rows, {
             .focus = focus, .background = true, .background_focus = 4, .last_played = 6,
-            .repeat_playlist = true
+            .order = order
         }, 3, 1);
     }
+    check("unreadable first row", {nullptr, &b1, &c1}, {.playing = 3, .order = order},
+          direction::next, 0);
+    check("unreadable last group", {&a1, nullptr, &c1}, {.playing = 1, .order = order},
+          direction::previous, 0);
+    check("failed forward search before wrapping", {&a1, &b1, nullptr}, {.playing = 2, .order = order},
+          direction::next, 0);
+    check("failed backward search before wrapping", {nullptr, &b1, &c1}, {.playing = 2, .order = order},
+          direction::previous, 0);
 }
 
 void playback_examples() {
@@ -245,14 +256,6 @@ void playback_examples() {
 }
 
 void lookup_failures() {
-    check("unreadable first row", {nullptr, &b1, &c1}, {.playing = 3, .repeat_playlist = true},
-          direction::next, 0);
-    check("unreadable last group", {&a1, nullptr, &c1}, {.playing = 1, .repeat_playlist = true},
-          direction::previous, 0);
-    check("failed forward search before wrapping", {&a1, &b1, nullptr}, {.playing = 2, .repeat_playlist = true},
-          direction::next, 0);
-    check("failed backward search before wrapping", {nullptr, &b1, &c1}, {.playing = 2, .repeat_playlist = true},
-          direction::previous, 0);
     both("stale focus", {&a1, &b1}, {.focus = 3}, 0, 0);
     both("stale history", {&a1, &b1}, {.focus = 1, .last_played = 3}, 0, 0);
     for (size_t bad = 0; bad < 4; ++bad) {
@@ -267,7 +270,8 @@ void lookup_failures() {
 
 int main() {
     album_examples();
-    repeat_examples();
+    repeat_examples(repeat_playlist_id);
+    repeat_examples(repeat_track_id);
     playback_examples();
     lookup_failures();
     std::cout << checks << " navigation checks, " << failures << " failures\n";

@@ -56,10 +56,10 @@ The user separately confirmed that foobar2000 installed the package successfully
 
 All 272 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 683 checks with the Release DLL. The player can report a new track before its playlist location becomes available. The component also records the location when the playlist updates its playing marker.
 
-## 6. Wrap album skips when the playlist repeats
+## 6. Wrap album skips in both repeat modes
 
-- [x] Check the active playback order by GUID on each command. Wrap in both directions only for **Repeat (playlist)**.
+- [x] Check the active playback order by GUID on each command. Wrap in both directions only for **Repeat (playlist)** and **Repeat (track)**. Keep the selected playback order unchanged.
 - [x] Keep matching groups at opposite ends separate. Leave focus and playback unchanged for a single group or a failed lookup.
 - [x] Verify both directions in the active and background playlists while playing, paused and stopped.
 
-All 424 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 1,293 checks with the Release DLL, including boundary checks in all seven built-in playback orders. A separate local comparison covered both repeat settings for every sequence of up to nine rows drawn from two albums and untitled tracks.
+All 576 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 1,870 checks with the Release DLL, including boundary checks in all seven built-in playback orders. Both repeat modes stayed active after skips. A separate local comparison covered navigation with and without wrapping for every sequence of up to nine rows drawn from two albums and untitled tracks.

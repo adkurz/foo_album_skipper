@@ -2,6 +2,7 @@
 #include <helpers/playlist_position_reference_tracker.h>
 #include <iterator>
 #include "navigation.h"
+#include "playback_order.h"
 
 DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0",
     "Album Skipper (foo_album_skipper) is a foobar2000 component for Windows x64. "
@@ -83,18 +84,14 @@ constexpr album_command commands[] = {
     },
 };
 
-// Built-in "Repeat (playlist)" playback order, independent of menu language and order.
-constexpr GUID repeat_playlist_id =
-    {0x681cc6ea, 0x60ae, 0x4bf9, {0x91, 0x3b, 0xbb, 0x5f, 0x4e, 0x86, 0x4f, 0x2a}};
-
 void skip_album(direction skip) {
     const auto playlists = playlist_manager::get();
     const auto playback = playback_control::get();
     const auto order = playlists->playback_order_get_active();
-    const bool repeat_playlist = order < playlists->playback_order_get_count()
-        && playlists->playback_order_get_guid(order) == repeat_playlist_id;
+    const bool wrap = order < playlists->playback_order_get_count()
+        && album_skipper::allows_wrap(playlists->playback_order_get_guid(order));
     album_skipper::skip_album(skip, *playlists, *playback,
-        history ? history->last_played() : std::nullopt, repeat_playlist,
+        history ? history->last_played() : std::nullopt, wrap,
         [&](t_size playlist, t_size row) -> std::optional<album> {
             metadb_handle_ptr track;
             if (!playlists->playlist_get_item_handle(track, playlist, row)) return std::nullopt;
