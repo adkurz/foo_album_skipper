@@ -40,6 +40,7 @@ struct state {
     size_t background_focus = 0;
     size_t last_played = 0;
     bool removed = false;
+    bool repeat_playlist = false;
 };
 
 struct action {
@@ -96,12 +97,13 @@ void check(std::string_view name, const playlist& rows, state initial,
     if (initial.last_played) {
         last_played = position{expected_list, initial.removed ? no_index : initial.last_played - 1};
     }
-    skip_album(skip, host, host, last_played, [&](size_t list, size_t row) -> std::optional<album> {
+    const auto album_at = [&](size_t list, size_t row) -> std::optional<album> {
         if (list != expected_list) wrong_playlist = true;
         const auto item = rows.at(row);
         if (!item) return std::nullopt;
         return read_album(*item);
-    });
+    };
+    skip_album(skip, host, host, last_played, initial.repeat_playlist, album_at);
 
     std::vector<action> expected;
     if (destination) {
@@ -134,15 +136,15 @@ struct example {
     size_t next;
 };
 
-void every_row(std::string_view name, std::initializer_list<example> examples) {
+void every_row(std::string_view name, std::initializer_list<example> examples, bool repeat = false) {
     playlist rows;
     for (const auto& e : examples) rows.push_back(e.item);
     size_t row = 0;
     for (const auto& e : examples) {
         ++row;
-        both(name, rows, {.focus = row}, e.previous, e.next);
-        both(name, rows, {.playing = row}, e.previous, e.next);
-        both(name, rows, {.last_played = row}, e.previous, e.next);
+        both(name, rows, {.focus = row, .repeat_playlist = repeat}, e.previous, e.next);
+        both(name, rows, {.playing = row, .repeat_playlist = repeat}, e.previous, e.next);
+        both(name, rows, {.last_played = row, .repeat_playlist = repeat}, e.previous, e.next);
     }
 }
 
@@ -180,6 +182,35 @@ void album_examples() {
     every_row("different titles by one artist", {{&one, 0, 2}, {&other, 1, 0}});
 }
 
+void repeat_examples() {
+    both("repeat empty", {}, {.focus = 1, .repeat_playlist = true}, 0, 0);
+    every_row("repeat README", {
+        {&a1, 5, 3}, {&a2, 5, 3}, {&b1, 1, 5}, {&b2, 1, 5}, {&c1, 3, 1}, {&c2, 3, 1}
+    }, true);
+    every_row("repeat matching ends", {
+        {&a1, 4, 3}, {&a2, 4, 3}, {&b1, 1, 4}, {&a1, 3, 1}, {&a2, 3, 1}
+    }, true);
+    every_row("repeat two tracks", {{&a1, 2, 2}, {&b1, 1, 1}}, true);
+    every_row("repeat single track", {{&a1, 0, 0}}, true);
+    every_row("repeat single album", {{&a1, 0, 0}, {&a2, 0, 0}}, true);
+    const track x{nullptr, "X"}, y{"", "Y"}, z{nullptr, "Z"};
+    every_row("repeat all untitled", {{&x, 0, 0}, {&y, 0, 0}, {&z, 0, 0}}, true);
+    every_row("repeat untitled last group", {
+        {&a1, 2, 2}, {&x, 1, 1}, {&y, 1, 1}, {&z, 1, 1}
+    }, true);
+    const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
+    for (size_t focus : {0, 2}) {
+        both("repeat paused in background", rows, {
+            .focus = focus, .playing = 1, .paused = true, .background = true,
+            .background_focus = 4, .repeat_playlist = true
+        }, 5, 3);
+        both("repeat stopped in background", rows, {
+            .focus = focus, .background = true, .background_focus = 4, .last_played = 6,
+            .repeat_playlist = true
+        }, 3, 1);
+    }
+}
+
 void playback_examples() {
     const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
     both("stopped without focus", rows, {}, 0, 0);
@@ -214,6 +245,14 @@ void playback_examples() {
 }
 
 void lookup_failures() {
+    check("unreadable first row", {nullptr, &b1, &c1}, {.playing = 3, .repeat_playlist = true},
+          direction::next, 0);
+    check("unreadable last group", {&a1, nullptr, &c1}, {.playing = 1, .repeat_playlist = true},
+          direction::previous, 0);
+    check("failed forward search before wrapping", {&a1, &b1, nullptr}, {.playing = 2, .repeat_playlist = true},
+          direction::next, 0);
+    check("failed backward search before wrapping", {nullptr, &b1, &c1}, {.playing = 2, .repeat_playlist = true},
+          direction::previous, 0);
     both("stale focus", {&a1, &b1}, {.focus = 3}, 0, 0);
     both("stale history", {&a1, &b1}, {.focus = 1, .last_played = 3}, 0, 0);
     for (size_t bad = 0; bad < 4; ++bad) {
@@ -228,6 +267,7 @@ void lookup_failures() {
 
 int main() {
     album_examples();
+    repeat_examples();
     playback_examples();
     lookup_failures();
     std::cout << checks << " navigation checks, " << failures << " failures\n";

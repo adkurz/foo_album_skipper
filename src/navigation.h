@@ -43,7 +43,7 @@ inline album read_album(const auto& info) {
 
 // An empty album represents an untitled track. A failed row lookup returns nullopt.
 inline std::optional<std::size_t> find_destination(
-    direction skip, std::size_t start, std::size_t count, const auto& album_at) {
+    direction skip, std::size_t start, std::size_t count, bool repeat_playlist, const auto& album_at) {
     if (start >= count) return std::nullopt;
     const auto current = album_at(start);
     if (!current) return std::nullopt;
@@ -53,6 +53,14 @@ inline std::optional<std::size_t> find_destination(
             const auto candidate = album_at(row);
             if (!candidate) return std::nullopt;
             if (*candidate != *current) return row;
+        }
+        // The first and last groups can share an album. Only wrap if there is another group.
+        if (repeat_playlist) {
+            for (std::size_t row = 0; row < start; ++row) {
+                const auto candidate = album_at(row);
+                if (!candidate) return std::nullopt;
+                if (*candidate != *current) return 0;
+            }
         }
         return std::nullopt;
     }
@@ -69,6 +77,18 @@ inline std::optional<std::size_t> find_destination(
         }
     }
     if (previous) return 0;
+
+    // Rows through start all belong to the first group. Search only the unread suffix.
+    if (repeat_playlist && start + 1 < count) {
+        const auto last = album_at(count - 1);
+        if (!last) return std::nullopt;
+        for (auto row = count - 1; row > start + 1; --row) {
+            const auto candidate = album_at(row - 1);
+            if (!candidate) return std::nullopt;
+            if (*candidate != *last) return row;
+        }
+        if (*last != *current) return start + 1;
+    }
     return std::nullopt;
 }
 
@@ -78,7 +98,7 @@ struct position {
 };
 
 inline void skip_album(direction skip, auto& playlists, auto& playback,
-                       std::optional<position> last_played, const auto& album_at) {
+                       std::optional<position> last_played, bool repeat_playlist, const auto& album_at) {
     position start;
     if (!playlists.get_playing_item_location(&start.playlist, &start.row)) {
         if (playback.is_playing()) return;
@@ -94,7 +114,7 @@ inline void skip_album(direction skip, auto& playlists, auto& playback,
     if (start.playlist == no_index || start.row == no_index) return;
 
     const auto count = playlists.playlist_get_item_count(start.playlist);
-    const auto destination = find_destination(skip, start.row, count,
+    const auto destination = find_destination(skip, start.row, count, repeat_playlist,
         [&](std::size_t row) { return album_at(start.playlist, row); });
     if (!destination) return;
 

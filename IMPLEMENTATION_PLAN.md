@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-All five steps are complete. Step 5 supersedes the original focus and playback rules in steps 2 and 3. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
+All six steps are complete. Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
 
 ## 1. Set up the component
 
@@ -55,3 +55,11 @@ The user separately confirmed that foobar2000 installed the package successfully
 - [x] Check both directions with conflicting or missing focus, including after stopping and switching playlists. Verify that a failed skip preserves paused playback.
 
 All 272 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 683 checks with the Release DLL. The player can report a new track before its playlist location becomes available. The component also records the location when the playlist updates its playing marker.
+
+## 6. Wrap album skips when the playlist repeats
+
+- [x] Check the active playback order by GUID on each command. Wrap in both directions only for **Repeat (playlist)**.
+- [x] Keep matching groups at opposite ends separate. Leave focus and playback unchanged for a single group or a failed lookup.
+- [x] Verify both directions in the active and background playlists while playing, paused and stopped.
+
+All 424 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 1,293 checks with the Release DLL, including boundary checks in all seven built-in playback orders. A separate local comparison covered both repeat settings for every sequence of up to nine rows drawn from two albums and untitled tracks.
