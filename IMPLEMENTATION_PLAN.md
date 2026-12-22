@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
+Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. Step 8 extends the package from step 4 to include both x64 and ARM64EC in `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
 
 ## 1. Set up the component
 
@@ -72,3 +72,14 @@ All 576 navigation checks, both x64 component builds and the Release package che
 - [x] Test both settings, update the README, build the package and verify the commands and preference in portable foobar2000.
 
 All 1,178 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 973 checks with the option off and 1,645 with it on after restart. A further 1,881 checks verified album navigation with the option enabled and different disc numbers within each album. A separate local comparison covered every sequence of up to six tracks drawn from two albums with disc 1, disc 2 or no disc number.
+
+## 8. Package x64 and ARM64EC together
+
+- [x] Add ARM64EC Debug and Release configurations and cross-compile both on x64.
+- [x] Run the navigation tests on x64, build both Release DLLs and verify both archive paths and hashes before publishing the package.
+- [x] Document the build requirements and mark ARM64EC as untested on Windows on Arm.
+- [ ] On Windows on Arm, install the package in portable foobar2000 for Arm, confirm that it selects the ARM64EC DLL and test the four commands and the disc preference after restart.
+
+The package build passed under Windows PowerShell 5.1 and PowerShell 7, including all 1,178 x64 navigation checks. DUMPBIN confirmed the x64 and ARM64EC headers and the `foobar2000_get_interface` export in both DLLs. Both contained the license and third-party notices.
+
+The x64 DLL extracted from the package passed 973 checks in portable foobar2000 2.26.4 and 1,645 after restart on a full rerun. In the first run after restart, the probe observed neither the playing row nor the new track event at one 155 ms check. The cause remains unknown. The portable tests used a manual copy of the DLL and did not exercise the installer's architecture selection.

@@ -12,16 +12,20 @@ if (-not $msbuild) {
     throw 'MSBuild was not found. Run this script from a Visual Studio 2026 Developer PowerShell.'
 }
 
-$options = '/nologo', '/verbosity:minimal', '/p:Configuration=Release', '/p:Platform=x64'
-& $msbuild "$PSScriptRoot\tests\navigation_tests.vcxproj" /t:Test @options
+$options = '/nologo', '/verbosity:minimal', '/p:Configuration=Release'
+& $msbuild "$PSScriptRoot\tests\navigation_tests.vcxproj" /t:Test /p:Platform=x64 @options
 if ($LASTEXITCODE -ne 0) { throw 'Navigation tests failed.' }
 
-& $msbuild "$PSScriptRoot\foo_album_skipper.vcxproj" /t:Build @options
-if ($LASTEXITCODE -ne 0) { throw 'The x64 Release build failed.' }
+$files = [ordered]@{}
+foreach ($platform in 'x64', 'ARM64EC') {
+    & $msbuild "$PSScriptRoot\foo_album_skipper.vcxproj" /t:Build "/p:Platform=$platform" @options
+    if ($LASTEXITCODE -ne 0) { throw "The $platform Release build failed." }
+
+    $entryName = $platform.ToLowerInvariant() + '/foo_album_skipper.dll'
+    $files[$entryName] = "$PSScriptRoot\build\$platform\Release\foo_album_skipper.dll"
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$dll = "$PSScriptRoot\build\x64\Release\foo_album_skipper.dll"
-$entryName = 'x64/foo_album_skipper.dll'
 $dist = "$PSScriptRoot\dist"
 $package = "$dist\foo_album_skipper.fb2k-component"
 [void][System.IO.Directory]::CreateDirectory($dist)
@@ -31,24 +35,30 @@ $temporary = Join-Path $dist ([System.IO.Path]::GetRandomFileName())
 try {
     $zip = [System.IO.Compression.ZipFile]::Open($temporary, 'Create')
     try {
-        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $entryName)
+        foreach ($file in $files.GetEnumerator()) {
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.Value, $file.Key)
+        }
     } finally {
         $zip.Dispose()
     }
 
     $zip = [System.IO.Compression.ZipFile]::OpenRead($temporary)
     try {
-        if ($zip.Entries.Count -ne 1 -or $zip.Entries[0].FullName -cne $entryName) {
-            throw "Expected exactly one package entry: $entryName"
+        if ($zip.Entries.Count -ne $files.Count) {
+            throw "Expected exactly $($files.Count) package entries."
         }
-        $stream = $zip.Entries[0].Open()
-        try {
-            $payload = Get-FileHash -InputStream $stream -Algorithm SHA256
-        } finally {
-            $stream.Dispose()
-        }
-        if ($payload.Hash -ne (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash) {
-            throw 'The packaged DLL differs from the x64 Release build.'
+        foreach ($file in $files.GetEnumerator()) {
+            $entry = $zip.GetEntry($file.Key)
+            if ($null -eq $entry) { throw "Missing package entry: $($file.Key)" }
+            $stream = $entry.Open()
+            try {
+                $payload = Get-FileHash -InputStream $stream -Algorithm SHA256
+            } finally {
+                $stream.Dispose()
+            }
+            if ($payload.Hash -ne (Get-FileHash -LiteralPath $file.Value -Algorithm SHA256).Hash) {
+                throw "Packaged $($file.Key) differs from its Release build."
+            }
         }
     } finally {
         $zip.Dispose()

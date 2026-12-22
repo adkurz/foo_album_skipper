@@ -1,10 +1,12 @@
 # Album Skipper for foobar2000
 
-Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its Playback menu commands let you move between albums and discs, even while you browse another playlist.
+Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows. Its Playback menu commands let you move between albums and discs, even while you browse another playlist.
 
 ## Installation
 
-1. Open the Windows x64 copy of foobar2000 where you want to use Album Skipper.
+One package contains both the x64 and ARM64EC versions. foobar2000 for Windows selects the matching DLL during installation. **The ARM64EC build has not yet been tested on an Arm device.**
+
+1. Open the copy of foobar2000 where you want to use Album Skipper.
 2. Go to **File → Preferences → Components** and choose **Install…**.
 3. Select `foo_album_skipper.fb2k-component` without unpacking it. If you built it yourself, the file is in `dist`.
 4. Choose **OK** and confirm the restart. Open **Playback** and check that the four commands below are available.
@@ -77,7 +79,7 @@ Suppose three tracks without an album title sit between Album 1 and Album 2. Ski
 
 ## Building from source
 
-Use Windows PowerShell 5.1 or PowerShell 7 and Visual Studio 2026 with MSBuild, the MSVC v145 x64 C++ toolset, ATL and a Windows SDK. The project uses C++20.
+Use Windows PowerShell 5.1 or PowerShell 7 and Visual Studio 2026 with MSBuild and a Windows 11 SDK. Install the MSVC v145 build tools and C++ ATL for both x64 and ARM64/ARM64EC. You can build both versions on an x64 PC. The project uses C++20.
 
 Extract the [foobar2000 SDK](https://www.foobar2000.org/SDK) and WTL outside the repository. The build looks for the following directories by default. To use different locations, set the corresponding environment variables in your PowerShell session before running the script.
 
@@ -92,7 +94,7 @@ Run the following command from the repository root.
 .\build.ps1
 ```
 
-The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests, builds the x64 Release component and creates `dist/foo_album_skipper.fb2k-component`. It checks that the package contains only `x64/foo_album_skipper.dll` and that the DLL matches the Release build. You can build and run these tests without installing foobar2000.
+The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests on x64 and builds both Release DLLs. Before publishing `dist/foo_album_skipper.fb2k-component`, it checks that the package contains exactly `x64/foo_album_skipper.dll` and `arm64ec/foo_album_skipper.dll` and compares each file's SHA-256 hash with its corresponding build. You can run the script without installing foobar2000.
 
 ## License
 
