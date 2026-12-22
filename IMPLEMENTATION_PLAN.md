@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-All four steps are complete. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
+All five steps are complete. Step 5 supersedes the original focus and playback rules in steps 2 and 3. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
 
 ## 1. Set up the component
 
@@ -47,3 +47,11 @@ The [build script](build.ps1) passed under Windows PowerShell 5.1 and PowerShell
 A temporary test component used portable foobar2000 2.26.4 x64's ZIP reader to extract the package and copied the x64 DLL into the fresh portable profile. After restart, both commands were enabled directly under Playback and all 671 in-player checks passed, including row 4 to row 1 and row 4 to row 5.
 
 The user separately confirmed that foobar2000 installed the package successfully through the **Components** page's **Install…** dialog.
+
+## 5. Navigate from playback and start the destination
+
+- [x] Use the playing or paused row in any playlist. After Stop, follow the last played entry in the current session through playlist edits. Use focus only before the first track plays.
+- [x] Focus and play the destination in all three playback states. Leave the visible playlist alone during background skips and take no action if the starting entry or destination is unavailable.
+- [x] Check both directions with conflicting or missing focus, including after stopping and switching playlists. Verify that a failed skip preserves paused playback.
+
+All 272 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 683 checks with the Release DLL. The player can report a new track before its playlist location becomes available. The component also records the location when the playlist updates its playing marker.

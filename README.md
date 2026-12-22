@@ -16,17 +16,11 @@ Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. I
 | **Playback → Skip to previous album** | The first track of the preceding album in playlist order. |
 | **Playback → Skip to next album** | The first track after the current position that belongs to a different album. |
 
-If you are browsing a different playlist from the one playing, both commands start from the playing or paused track. The destination gets focus in the background playlist. The playlist you are browsing stays visible and keeps its focus and selection. If you remove the playing track from the background playlist, neither command does anything while that track continues to play.
+Both commands start from the playing or paused track, even if you have focused a different row. After you stop playback, they start from the last track played in this foobar2000 session. Before you play anything, they use the focused row in the visible playlist.
 
-When the playing playlist is visible, both commands start from the focused row, even if a different track is playing. If no row has focus, they start from the playing or paused track. When playback is stopped, both commands require a focused row in the visible playlist.
+When a command finds a destination, it focuses that row and starts playing it, even after Pause or Stop. The selection stays unchanged. If you are browsing another playlist, the jump happens in the background. The playlist you are browsing stays visible and keeps its focus and selection.
 
-When a command finds a destination, it moves focus there without changing which rows are selected. What happens to playback depends on its current state.
-
-| Playback state | Result |
-| --- | --- |
-| Playing | Playback switches directly to the destination. |
-| Paused | Only focus moves. The original track stays paused at the same position. |
-| Stopped | Only focus moves. Playback stays stopped. |
+Album Skipper remembers the exact playlist entry, even if the same track appears more than once. If you reorder the playlist after stopping, the commands follow that entry to its new position. If you remove the entry or its playlist, neither command does anything until you play another track.
 
 The search finishes before focus or playback changes. You never hear intermediate tracks or see focus move through them. If there is no starting position or no suitable destination, nothing changes. This includes playlists with only one album or no album information. Neither command wraps around at the ends of the playlist.
 
@@ -47,9 +41,9 @@ Each uninterrupted group of tracks from the same album counts as one album for n
 
 Starting at **row 4**, **Skip to previous album** goes to **row 1**. The search passes the rest of Album 2, finds Album 1 at row 2 and continues back to its first row. **Skip to next album** goes to **row 5**.
 
-If row 4 has focus while row 1 is playing, **Skip to next album** focuses and plays row 5. With playback stopped, the same command only focuses row 5.
+If row 4 has focus while row 1 is playing, **Skip to next album** focuses and plays row 3. The same applies if you pause or stop on row 1 before using the command.
 
-Now suppose row 4 is playing and you switch to another playlist to browse it. **Skip to next album** focuses and plays row 5 in the background. Going backward from row 4 instead focuses and plays row 1. In both cases, you can continue browsing where you left off.
+Now suppose you stop playback on row 4 and switch to another playlist. **Skip to next album** focuses and plays row 5 in the original playlist. Going backward from row 4 instead focuses and plays row 1. In both cases, you can continue browsing where you left off.
 
 An album can appear more than once. In the sequence `A1, A2, B1, A3, A4`, skipping forward from `B1` lands on `A3`. Skipping back from `A4` lands on `B1`. The two groups of A tracks remain separate.
 

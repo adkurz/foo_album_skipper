@@ -38,6 +38,8 @@ struct state {
     bool paused = false;
     bool background = false;
     size_t background_focus = 0;
+    size_t last_played = 0;
+    bool removed = false;
 };
 
 struct action {
@@ -52,12 +54,12 @@ struct player {
     state initial;
     std::vector<action> actions;
 
-    bool is_playing() const { return initial.playing != 0 || initial.background; }
+    bool is_playing() const { return initial.playing != 0; }
     bool is_paused() const { return initial.paused; }
     size_t get_active_playlist() const { return 0; }
     size_t get_playing_playlist() const { return initial.background ? 1 : 0; }
     bool get_playing_item_location(size_t* list, size_t* row) const {
-        if (!initial.playing) return false;
+        if (!initial.playing || initial.removed) return false;
         *list = get_playing_playlist();
         *row = initial.playing - 1;
         return true;
@@ -90,7 +92,11 @@ void check(std::string_view name, const playlist& rows, state initial,
     player host{rows, initial, {}};
     const size_t expected_list = initial.background ? 1 : 0;
     bool wrong_playlist = false;
-    skip_album(skip, host, host, [&](size_t list, size_t row) -> std::optional<album> {
+    std::optional<position> last_played;
+    if (initial.last_played) {
+        last_played = position{expected_list, initial.removed ? no_index : initial.last_played - 1};
+    }
+    skip_album(skip, host, host, last_played, [&](size_t list, size_t row) -> std::optional<album> {
         if (list != expected_list) wrong_playlist = true;
         const auto item = rows.at(row);
         if (!item) return std::nullopt;
@@ -100,14 +106,15 @@ void check(std::string_view name, const playlist& rows, state initial,
     std::vector<action> expected;
     if (destination) {
         expected.push_back({"focus", expected_list, destination});
-        if (initial.playing && !initial.paused) expected.push_back({"play", expected_list, destination});
+        expected.push_back({"play", expected_list, destination});
     }
     ++checks;
     if (wrong_playlist || host.actions != expected) {
         ++failures;
         std::cerr << name << (skip == direction::previous ? " previous" : " next")
                   << " (focus " << initial.focus << ", playing " << initial.playing
-                  << ", paused " << initial.paused << ") expected";
+                  << ", paused " << initial.paused << ", last played " << initial.last_played
+                  << ") expected";
         describe(expected);
         std::cerr << ", got";
         describe(host.actions);
@@ -135,6 +142,7 @@ void every_row(std::string_view name, std::initializer_list<example> examples) {
         ++row;
         both(name, rows, {.focus = row}, e.previous, e.next);
         both(name, rows, {.playing = row}, e.previous, e.next);
+        both(name, rows, {.last_played = row}, e.previous, e.next);
     }
 }
 
@@ -175,11 +183,28 @@ void album_examples() {
 void playback_examples() {
     const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
     both("stopped without focus", rows, {}, 0, 0);
-    both("removed background row", rows, {.focus = 4, .background = true}, 0, 0);
+    both("stopped with conflicting focus", rows, {.focus = 1, .last_played = 4}, 1, 5);
+    both("stopped at first album", rows, {.focus = 4, .last_played = 1}, 0, 3);
+    both("stopped at last album", rows, {.focus = 4, .last_played = 6}, 3, 0);
+    for (size_t focus : {0, 2}) {
+        both("stopped in background", rows, {
+            .focus = focus, .background = true, .background_focus = 6, .last_played = 4
+        }, 1, 5);
+    }
+    for (bool background : {false, true}) {
+        both("removed playing row", rows, {
+            .focus = 4, .playing = 1, .background = background, .last_played = 6, .removed = true
+        }, 0, 0);
+        both("removed last played row", rows, {
+            .focus = 4, .background = background, .last_played = 1, .removed = true
+        }, 0, 0);
+    }
     for (bool paused : {false, true}) {
-        both("focus takes priority", rows, {.focus = 4, .playing = 1, .paused = paused}, 1, 5);
-        both("focus in last album", rows, {.focus = 6, .playing = 4, .paused = paused}, 3, 0);
-        both("playing row fallback", rows, {.playing = 4, .paused = paused}, 1, 5);
+        both("playing row takes priority", rows, {
+            .focus = 4, .playing = 1, .paused = paused, .last_played = 6
+        }, 0, 3);
+        both("focus in last album", rows, {.focus = 6, .playing = 4, .paused = paused}, 1, 5);
+        both("playing without focus", rows, {.playing = 4, .paused = paused}, 1, 5);
         for (size_t focus : {0, 2}) {
             both("background playback", rows, {
                 .focus = focus, .playing = 4, .paused = paused, .background = true, .background_focus = 6
@@ -189,7 +214,8 @@ void playback_examples() {
 }
 
 void lookup_failures() {
-    both("stale focus", {&a1, &b1}, {.focus = 3, .playing = 1}, 0, 0);
+    both("stale focus", {&a1, &b1}, {.focus = 3}, 0, 0);
+    both("stale history", {&a1, &b1}, {.focus = 1, .last_played = 3}, 0, 0);
     for (size_t bad = 0; bad < 4; ++bad) {
         playlist rows{&a1, &a2, &a1, &b1};
         rows[bad] = nullptr;

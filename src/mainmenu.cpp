@@ -1,4 +1,5 @@
 #include <helpers/foobar2000+atl.h>
+#include <helpers/playlist_position_reference_tracker.h>
 #include <iterator>
 #include "navigation.h"
 
@@ -11,6 +12,54 @@ namespace {
 
 using album_skipper::album;
 using album_skipper::direction;
+using album_skipper::position;
+
+// foobar2000 stops reporting the playing row after Stop. The SDK tracker follows
+// that exact occurrence through playlist edits, even when a file appears twice.
+class playback_history : public playlist_position_reference_tracker, public play_callback_impl_base {
+public:
+    playback_history() : play_callback_impl_base(0) {
+        play_callback_manager::get()->register_callback(this, flag_on_playback_new_track, true);
+    }
+
+    void on_playback_new_track(metadb_handle_ptr) noexcept override {
+        has_played = true;
+        m_playlist = m_item = pfc_infinite;
+        remember_playing_row();
+    }
+
+    // The new-track callback can run before the playlist gets its playing marker.
+    // Clearing that marker on Stop must leave the last valid position intact.
+    void on_items_modified_fromplayback(t_size, const bit_array&, play_control::t_display_level) noexcept override {
+        remember_playing_row();
+    }
+
+    void on_items_replaced(t_size playlist, const bit_array& mask,
+                           const pfc::list_base_const_t<t_on_items_replaced_entry>&) noexcept override {
+        if (playlist == m_playlist && m_item != pfc_infinite && mask[m_item]) {
+            m_item = pfc_infinite;
+        }
+    }
+
+    std::optional<position> last_played() const {
+        if (!has_played) return std::nullopt;
+        return position{m_playlist, m_item};
+    }
+
+private:
+    void remember_playing_row() {
+        t_size playlist, row;
+        if (playlist_manager::get()->get_playing_item_location(&playlist, &row)) {
+            m_playlist = playlist;
+            m_item = row;
+        }
+    }
+
+    bool has_played = false;
+};
+
+std::optional<playback_history> history;
+FB2K_RUN_ON_INIT_QUIT([] { history.emplace(); }, [] { history.reset(); });
 
 struct album_command {
     GUID id;
@@ -37,7 +86,7 @@ constexpr album_command commands[] = {
 void skip_album(direction skip) {
     const auto playlists = playlist_manager::get();
     const auto playback = playback_control::get();
-    album_skipper::skip_album(skip, *playlists, *playback,
+    album_skipper::skip_album(skip, *playlists, *playback, history ? history->last_played() : std::nullopt,
         [&](t_size playlist, t_size row) -> std::optional<album> {
             metadb_handle_ptr track;
             if (!playlists->playlist_get_item_handle(track, playlist, row)) return std::nullopt;

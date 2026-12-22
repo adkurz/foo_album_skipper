@@ -72,31 +72,34 @@ inline std::optional<std::size_t> find_destination(
     return std::nullopt;
 }
 
-inline void skip_album(direction skip, auto& playlists, auto& playback, const auto& album_at) {
-    const auto active = playlists.get_active_playlist();
-    std::size_t playlist, start;
-    if (!playlists.get_playing_item_location(&playlist, &start)) {
-        if (active == no_index) return;
-        // A removed playing row must not redirect a background skip to the visible list.
-        if (playback.is_playing() && playlists.get_playing_playlist() != active) return;
-        playlist = active;
-        start = no_index;
-    }
-    if (playlist == active) {
-        const auto focus = playlists.playlist_get_focus_item(active);
-        if (focus != no_index) start = focus;
-    }
-    if (start == no_index) return;
+struct position {
+    std::size_t playlist = no_index;
+    std::size_t row = no_index;
+};
 
-    const auto count = playlists.playlist_get_item_count(playlist);
-    const auto destination = find_destination(skip, start, count,
-        [&](std::size_t row) { return album_at(playlist, row); });
+inline void skip_album(direction skip, auto& playlists, auto& playback,
+                       std::optional<position> last_played, const auto& album_at) {
+    position start;
+    if (!playlists.get_playing_item_location(&start.playlist, &start.row)) {
+        if (playback.is_playing()) return;
+        // Only use focus before the first track. A removed row must not redirect a skip.
+        if (last_played) {
+            start = *last_played;
+        } else {
+            start.playlist = playlists.get_active_playlist();
+            if (start.playlist == no_index) return;
+            start.row = playlists.playlist_get_focus_item(start.playlist);
+        }
+    }
+    if (start.playlist == no_index || start.row == no_index) return;
+
+    const auto count = playlists.playlist_get_item_count(start.playlist);
+    const auto destination = find_destination(skip, start.row, count,
+        [&](std::size_t row) { return album_at(start.playlist, row); });
     if (!destination) return;
 
-    playlists.playlist_set_focus_item(playlist, *destination);
-    if (playback.is_playing() && !playback.is_paused()) {
-        playlists.playlist_execute_default_action(playlist, *destination);
-    }
+    playlists.playlist_set_focus_item(start.playlist, *destination);
+    playlists.playlist_execute_default_action(start.playlist, *destination);
 }
 
 } // namespace album_skipper
