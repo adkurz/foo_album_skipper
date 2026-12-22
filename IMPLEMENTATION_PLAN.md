@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-All six steps are complete. Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
+Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. The installable package for foobar2000 on Windows x64 is `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
 
 ## 1. Set up the component
 
@@ -63,3 +63,12 @@ All 272 navigation checks, both x64 component builds and the Release package che
 - [x] Verify both directions in the active and background playlists while playing, paused and stopped.
 
 All 576 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 1,870 checks with the Release DLL, including boundary checks in all seven built-in playback orders. Both repeat modes stayed active after skips. A separate local comparison covered navigation with and without wrapping for every sequence of up to nine rows drawn from two albums and untitled tracks.
+
+## 7. Navigate between discs
+
+- [x] Add a persistent option under **Preferences → Playback → Album Skipper** to allow disc skips across albums. Leave it off by default.
+- [x] Register **Skip to previous disc** and **Skip to next disc** under **Playback**. Use `DISCNUMBER` in playlist order and preserve album navigation.
+- [x] Stop at album boundaries and missing disc numbers by default, even in repeat modes. When skipping across albums, treat missing numbers as disc 1 and wrap only in the two repeat modes.
+- [x] Test both settings, update the README, build the package and verify the commands and preference in portable foobar2000.
+
+All 1,178 navigation checks, both x64 component builds and the Release package check passed. A temporary probe in portable foobar2000 2.26.4 x64 passed 973 checks with the option off and 1,645 with it on after restart. A further 1,881 checks verified album navigation with the option enabled and different disc numbers within each album. A separate local comparison covered every sequence of up to six tracks drawn from two albums with disc 1, disc 2 or no disc number.

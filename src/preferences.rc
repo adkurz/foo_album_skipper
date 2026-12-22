@@ -1,0 +1,10 @@
+#include <winres.h>
+#include "resource.h"
+
+IDD_ALBUM_SKIPPER DIALOGEX 0, 0, 332, 288
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    AUTOCHECKBOX "Allow disc skips across &albums", IDC_ACROSS_ALBUMS, 7, 7, 265, 12, WS_TABSTOP
+    LTEXT "When enabled, tracks without a disc number count as disc 1.", -1, 19, 23, 280, 24
+END

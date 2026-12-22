@@ -16,17 +16,19 @@ struct track {
     const char* title;
     const char* album_artist = nullptr;
     const char* artist = nullptr;
+    const char* disc = nullptr;
 
     size_t meta_find(std::string_view name) const {
         if (name == "ALBUM" && title) return 0;
         if (name == "ALBUM ARTIST" && album_artist) return 1;
         if (name == "ARTIST" && artist) return 2;
+        if (name == "DISCNUMBER" && disc) return 3;
         return no_index;
     }
 
     size_t meta_enum_value_count(size_t) const { return 1; }
     const char* meta_enum_value(size_t field, size_t) const {
-        return std::array{title, album_artist, artist}.at(field);
+        return std::array{title, album_artist, artist, disc}.at(field);
     }
 };
 
@@ -90,7 +92,7 @@ void describe(const std::vector<action>& actions) {
 }
 
 void check(std::string_view name, const playlist& rows, state initial,
-           direction skip, size_t destination) {
+           direction skip, size_t destination, target unit = target::album) {
     player host{rows, initial, {}};
     const size_t expected_list = initial.background ? 1 : 0;
     bool wrong_playlist = false;
@@ -98,13 +100,13 @@ void check(std::string_view name, const playlist& rows, state initial,
     if (initial.last_played) {
         last_played = position{expected_list, initial.removed ? no_index : initial.last_played - 1};
     }
-    const auto album_at = [&](size_t list, size_t row) -> std::optional<album> {
+    const auto group_at = [&](size_t list, size_t row) -> std::optional<group> {
         if (list != expected_list) wrong_playlist = true;
         const auto item = rows.at(row);
         if (!item) return std::nullopt;
-        return read_album(*item);
+        return read_group(*item, unit);
     };
-    skip_album(skip, host, host, last_played, allows_wrap(initial.order), album_at);
+    navigate(skip, unit, host, host, last_played, allows_wrap(initial.order), group_at);
 
     std::vector<action> expected;
     if (destination) {
@@ -128,9 +130,10 @@ void check(std::string_view name, const playlist& rows, state initial,
     }
 }
 
-void both(std::string_view name, const playlist& rows, state initial, size_t previous, size_t next) {
-    check(name, rows, initial, direction::previous, previous);
-    check(name, rows, initial, direction::next, next);
+void both(std::string_view name, const playlist& rows, state initial, size_t previous, size_t next,
+          target unit = target::album) {
+    check(name, rows, initial, direction::previous, previous, unit);
+    check(name, rows, initial, direction::next, next, unit);
 }
 
 struct example {
@@ -139,15 +142,16 @@ struct example {
     size_t next;
 };
 
-void every_row(std::string_view name, std::initializer_list<example> examples, GUID order = {}) {
+void every_row(std::string_view name, std::initializer_list<example> examples, GUID order = {},
+               target unit = target::album) {
     playlist rows;
     for (const auto& e : examples) rows.push_back(e.item);
     size_t row = 0;
     for (const auto& e : examples) {
         ++row;
-        both(name, rows, {.focus = row, .order = order}, e.previous, e.next);
-        both(name, rows, {.playing = row, .order = order}, e.previous, e.next);
-        both(name, rows, {.last_played = row, .order = order}, e.previous, e.next);
+        both(name, rows, {.focus = row, .order = order}, e.previous, e.next, unit);
+        both(name, rows, {.playing = row, .order = order}, e.previous, e.next, unit);
+        both(name, rows, {.last_played = row, .order = order}, e.previous, e.next, unit);
     }
 }
 
@@ -222,6 +226,81 @@ void repeat_examples(GUID order) {
           direction::previous, 0);
 }
 
+void disc_examples() {
+    constexpr auto local = target::disc_in_album;
+    constexpr auto across = target::disc_across_albums;
+    const track a{"Album 1", "Various", "X", "1"}, ax{"Album 1", "Various", "Y", "1"};
+    const track aa{"Album 1", "Various", "Z", "2"};
+    const track b{"Album 2", nullptr, "B", "1"}, bb{"Album 2", "", "B", "2"};
+    const track bbb{"Album 2", "B", "Y", "3"}, other{"Album 2", "Other", "Y", "3"};
+    const track d{"Album 4", nullptr, nullptr, "1"};
+    every_row("disc within each album", {
+        {&a, 0, 3}, {&ax, 0, 3}, {&aa, 1, 0}, {&aa, 1, 0},
+        {&b, 0, 6}, {&bb, 5, 7}, {&bbb, 6, 0}, {&bbb, 6, 0},
+        {&c1, 0, 0}, {&c2, 0, 0}, {&d, 0, 0}
+    }, {}, local);
+    every_row("disc across albums", {
+        {&a, 0, 3}, {&ax, 0, 3}, {&aa, 1, 5}, {&aa, 1, 5},
+        {&b, 3, 6}, {&bb, 5, 7}, {&bbb, 6, 9}, {&bbb, 6, 9},
+        {&c1, 7, 11}, {&c2, 7, 11}, {&d, 9, 0}
+    }, {}, across);
+    every_row("album skips ignore disc numbers", {
+        {&a, 0, 3}, {&aa, 0, 3}, {&b, 1, 6}, {&bb, 1, 6}, {&bbb, 1, 6}, {&c1, 3, 0}
+    });
+    every_row("same disc number, different album artist", {
+        {&bbb, 0, 2}, {&other, 1, 0}
+    }, {}, across);
+    every_row("album artist boundary", {{&bb, 0, 0}, {&other, 0, 0}}, {}, local);
+    every_row("playlist order and repeated discs", {
+        {&bbb, 0, 2}, {&b, 1, 3}, {&bbb, 2, 0}
+    }, {}, local);
+
+    const track missing{"Album 2", "B"}, empty{"Album 2", "B", nullptr, ""};
+    every_row("stop at unnumbered rows", {
+        {&missing, 0, 0}, {&b, 0, 0}, {&empty, 0, 0}, {&b, 0, 5}, {&bb, 4, 0},
+        {&missing, 0, 0}, {&bbb, 0, 0}
+    }, {}, local);
+    every_row("unnumbered rows count as disc one", {
+        {&missing, 0, 5}, {&b, 0, 5}, {&empty, 0, 5}, {&b, 0, 5}, {&bb, 1, 0}
+    }, {}, across);
+    for (auto order : {repeat_playlist_id, repeat_track_id}) {
+        every_row("repeat still stops at album and missing disc boundaries", {
+            {&aa, 0, 0}, {&missing, 0, 0}, {&b, 0, 0}, {&empty, 0, 0},
+            {&bb, 0, 6}, {&bbb, 5, 0}, {&bbb, 5, 0}, {&aa, 0, 0}
+        }, order, local);
+        every_row("repeat across matching ends", {
+            {&a, 4, 2}, {&aa, 1, 3}, {&c1, 2, 4}, {&a, 3, 1}, {&ax, 3, 1}
+        }, order, across);
+        for (auto unit : {local, across}) {
+            every_row("repeat single disc", {{&a, 0, 0}, {&ax, 0, 0}}, order, unit);
+            every_row("repeat without numbers", {{&empty, 0, 0}, {&missing, 0, 0}}, order, unit);
+            check("unreadable wrap", {&b, nullptr, &bb}, {.playing = 1, .order = order},
+                  direction::previous, 0, unit);
+        }
+    }
+
+    const playlist rows{&b, &b, &bb, &bb, &bbb};
+    for (auto unit : {local, across}) {
+        both("empty disc playlist", {}, {.focus = 1}, 0, 0, unit);
+        both("no disc focus", rows, {}, 0, 0, unit);
+        both("removed disc row", rows, {.focus = 3, .last_played = 4, .removed = true}, 0, 0, unit);
+        both("unreadable disc", {nullptr, &bb, nullptr}, {.playing = 2, .paused = true}, 0, 0, unit);
+        for (bool background : {false, true}) {
+            for (size_t focus : {0, 5}) {
+                for (bool paused : {false, true}) {
+                    both("disc playback", rows, {
+                        .focus = focus, .playing = 4, .paused = paused,
+                        .background = background, .background_focus = 1
+                    }, 1, 5, unit);
+                }
+                both("disc after stop", rows, {
+                    .focus = focus, .background = background, .background_focus = 1, .last_played = 4
+                }, 1, 5, unit);
+            }
+        }
+    }
+}
+
 void playback_examples() {
     const playlist rows{&a1, &a2, &b1, &b2, &c1, &c2};
     both("stopped without focus", rows, {}, 0, 0);
@@ -272,6 +351,7 @@ int main() {
     album_examples();
     repeat_examples(repeat_playlist_id);
     repeat_examples(repeat_track_id);
+    disc_examples();
     playback_examples();
     lookup_failures();
     std::cout << checks << " navigation checks, " << failures << " failures\n";

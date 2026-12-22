@@ -3,17 +3,18 @@
 #include <iterator>
 #include "navigation.h"
 #include "playback_order.h"
+#include "preferences.h"
 
 DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0",
     "Album Skipper (foo_album_skipper) is a foobar2000 component for Windows x64. "
-    "Its two Playback menu commands let you move between albums, even while you browse another playlist.");
+    "Its Playback menu commands let you move between albums and discs, even while you browse another playlist.");
 VALIDATE_COMPONENT_FILENAME("foo_album_skipper.dll");
 
 namespace {
 
-using album_skipper::album;
 using album_skipper::direction;
 using album_skipper::position;
+using album_skipper::target;
 
 // foobar2000 stops reporting the playing row after Stop. The SDK tracker follows
 // that exact occurrence through playlist edits, even when a file appears twice.
@@ -62,40 +63,57 @@ private:
 std::optional<playback_history> history;
 FB2K_RUN_ON_INIT_QUIT([] { history.emplace(); }, [] { history.reset(); });
 
-struct album_command {
+struct skip_command {
     GUID id;
     direction skip;
+    target unit;
     const char* name;
     const char* description;
 };
 
-constexpr album_command commands[] = {
+constexpr skip_command commands[] = {
     {
         {0xfa11b3ad, 0xdc03, 0x4737, {0xae, 0xf5, 0xd2, 0x4d, 0xc0, 0x85, 0x9f, 0xf0}},
-        direction::previous,
+        direction::previous, target::album,
         "Skip to previous album",
         "Go to the first track of the previous album in playlist order."
     },
     {
         {0xa2b21b3c, 0x98b6, 0x48ac, {0x8b, 0x10, 0x6f, 0xf8, 0xb8, 0x72, 0x09, 0x7b}},
-        direction::next,
+        direction::next, target::album,
         "Skip to next album",
         "Go to the first track of the next album in playlist order."
     },
+    {
+        {0x07954f52, 0x5bc5, 0x4738, {0x8e, 0xbe, 0x7c, 0x88, 0x71, 0x7f, 0xad, 0x08}},
+        direction::previous, target::disc_in_album,
+        "Skip to previous disc",
+        "Go to the first track of the previous disc in playlist order."
+    },
+    {
+        {0x96941309, 0xb3e5, 0x44ab, {0x99, 0x35, 0x27, 0x1e, 0x03, 0xd0, 0x8e, 0x66}},
+        direction::next, target::disc_in_album,
+        "Skip to next disc",
+        "Go to the first track of the next disc in playlist order."
+    },
 };
 
-void skip_album(direction skip) {
+void run_command(const skip_command& command) {
+    auto unit = command.unit;
+    if (unit == target::disc_in_album && album_skipper::skip_discs_across_albums()) {
+        unit = target::disc_across_albums;
+    }
     const auto playlists = playlist_manager::get();
     const auto playback = playback_control::get();
     const auto order = playlists->playback_order_get_active();
     const bool wrap = order < playlists->playback_order_get_count()
         && album_skipper::allows_wrap(playlists->playback_order_get_guid(order));
-    album_skipper::skip_album(skip, *playlists, *playback,
+    album_skipper::navigate(command.skip, unit, *playlists, *playback,
         history ? history->last_played() : std::nullopt, wrap,
-        [&](t_size playlist, t_size row) -> std::optional<album> {
+        [&](t_size playlist, t_size row) -> std::optional<album_skipper::group> {
             metadb_handle_ptr track;
             if (!playlists->playlist_get_item_handle(track, playlist, row)) return std::nullopt;
-            return album_skipper::read_album(track->get_info_ref()->info());
+            return album_skipper::read_group(track->get_info_ref()->info(), unit);
         });
 }
 
@@ -123,7 +141,7 @@ public:
     }
 
     void execute(t_uint32 index, ctx_t) override {
-        skip_album(commands[index].skip);
+        run_command(commands[index]);
     }
 };
 

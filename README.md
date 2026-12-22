@@ -1,13 +1,13 @@
 # Album Skipper for foobar2000
 
-Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its two Playback menu commands let you move between albums, even while you browse another playlist.
+Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. Its Playback menu commands let you move between albums and discs, even while you browse another playlist.
 
 ## Installation
 
 1. Open the Windows x64 copy of foobar2000 where you want to use Album Skipper.
 2. Go to **File → Preferences → Components** and choose **Install…**.
 3. Select `foo_album_skipper.fb2k-component` without unpacking it. If you built it yourself, the file is in `dist`.
-4. Choose **OK** and confirm the restart. Open **Playback** and check that **Skip to previous album** and **Skip to next album** are available.
+4. Choose **OK** and confirm the restart. Open **Playback** and check that the four commands below are available.
 
 ## Playback menu
 
@@ -15,16 +15,34 @@ Album Skipper (`foo_album_skipper`) is a foobar2000 component for Windows x64. I
 | --- | --- |
 | **Playback → Skip to previous album** | The first track of the preceding album in playlist order. |
 | **Playback → Skip to next album** | The first track of the next album in playlist order. |
+| **Playback → Skip to previous disc** | The first track of the preceding disc in playlist order. |
+| **Playback → Skip to next disc** | The first track of the next disc in playlist order. |
 
-Both commands start from the playing or paused track, even if you have focused a different row. After you stop playback, they start from the last track played in this foobar2000 session. Before you play anything, they use the focused row in the visible playlist.
+All four commands start from the playing or paused track, even if you have focused a different row. After you stop playback, they start from the last track played in this foobar2000 session. Before you play anything, they use the focused row in the visible playlist.
 
 When a command finds a destination, it focuses that row and starts playing it, even after Pause or Stop. The selection stays unchanged. If you are browsing another playlist, the jump happens in the background. The playlist you are browsing stays visible and keeps its focus and selection.
 
-Album Skipper remembers the exact playlist entry, even if the same track appears more than once. If you reorder the playlist after stopping, the commands follow that entry to its new position. If you remove the entry or its playlist, neither command does anything until you play another track.
+Album Skipper remembers the exact playlist entry, even if the same track appears more than once. If you reorder the playlist after stopping, the commands follow that entry to its new position. If you remove the entry or its playlist, the commands do nothing until you play another track.
+
+The search finishes before focus or playback changes. You never hear intermediate tracks or see focus move through them. If there is no starting position or no suitable destination, nothing changes.
+
+## Skipping between discs
+
+By default, the disc commands stay within the current album. They use the `DISCNUMBER` tag to find the next or previous disc. If the current track has a missing or empty disc number, neither command does anything. The search stops at the first track without a disc number or at the album boundary, even in repeat mode.
+
+To continue into other albums, go to **File → Preferences → Playback → Album Skipper**, select **Allow disc skips across albums** and choose **Apply**. Each new album starts a new group, even when its first disc has the same number as the preceding disc. Tracks without a disc number count as disc 1.
+
+For example, suppose Album 1 has two discs, Album 2 has three, Album 3 has no disc numbers and Album 4 starts with disc 1. With the option enabled, **Skip to next disc** follows this sequence in playlist order.
+
+Album 1 disc 1 → Album 1 disc 2 → Album 2 disc 1 → Album 2 disc 2 → Album 2 disc 3 → Album 3 → Album 4 disc 1
+
+**Skip to previous disc** follows the same sequence in reverse. From any track on Album 3, it plays the first track of Album 2 disc 3. In **Repeat (playlist)** and **Repeat (track)**, the first and last discs in the playlist also connect when the option is enabled. A playlist with only one disc has no other disc to skip to.
+
+## Skipping between albums
 
 If you select **Repeat (playlist)** or **Repeat (track)** under **Playback → Order**, skipping forward from the last album takes you to the first track of the first album. Skipping backward from the first album takes you to the first track of the last album. The selected playback order stays in effect. In all other modes, the commands stop at the playlist boundaries.
 
-The search finishes before focus or playback changes. You never hear intermediate tracks or see focus move through them. If there is no starting position or no suitable destination, nothing changes. Playlists with only one album or no album information have no destination, even when repeat is enabled.
+The album commands ignore disc numbers and the disc preference. Playlists with only one album or no album information have no other album to skip to, even when repeat is enabled.
 
 ## How playlist order determines the destination
 
@@ -53,7 +71,7 @@ An album can appear more than once. In the sequence `A1, A2, B1, A3, A4`, skippi
 
 ## Tracks without an album title
 
-Consecutive tracks with a missing or empty `ALBUM` tag count as one album, even if their artists differ. If every track lacks an album title, the playlist contains just one group and neither command does anything.
+Consecutive tracks with a missing or empty `ALBUM` tag count as one album, even if their artists differ. If every track lacks an album title, the playlist contains just one album group and neither album command does anything.
 
 Suppose three tracks without an album title sit between Album 1 and Album 2. Skipping forward from Album 1 or backward from Album 2 lands on the first of those three tracks. From any of the three, skipping back goes to the first track of Album 1 and skipping forward goes to the first track of Album 2.
 
