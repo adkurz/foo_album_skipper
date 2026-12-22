@@ -38,6 +38,11 @@
   <PropertyGroup>
     <OutDir>$(ProjectDir)build\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(OutDir)obj\</IntDir>
+    <!-- VERSIONINFO needs four comma-separated integers for its fixed fields. -->
+    <VersionHeader>$([System.IO.File]::ReadAllText('$(ProjectDir)src\version.h'))</VersionHeader>
+    <ComponentVersion>$([System.Text.RegularExpressions.Regex]::Match('$(VersionHeader)', '(?&lt;=ALBUM_SKIPPER_VERSION\s+")[0-9.]+(?=")').Value)</ComponentVersion>
+    <VersionNumbers>$(ComponentVersion.Replace('.', ',')),0</VersionNumbers>
+    <VersionNumbers Condition="$(ComponentVersion.Split('.').Length) == 2">$(VersionNumbers),0</VersionNumbers>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
@@ -62,7 +67,11 @@
     <ClInclude Include="src\playback_order.h" />
     <ClInclude Include="src\preferences.h" />
     <ClInclude Include="src\resource.h" />
+    <ClInclude Include="src\version.h" />
     <ResourceCompile Include="src\preferences.rc" />
+    <ResourceCompile Include="src\version.rc">
+      <PreprocessorDefinitions>ALBUM_SKIPPER_VERSION_NUMBERS=$(VersionNumbers);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
     <ResourceCompile Include="licenses.rc" />
     <ProjectReference Include="$(Foobar2000SDK)\pfc\pfc.vcxproj" />
     <ProjectReference Include="$(Foobar2000SDK)\foobar2000\foobar2000_component_client\foobar2000_component_client.vcxproj" />

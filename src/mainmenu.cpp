@@ -4,8 +4,9 @@
 #include "navigation.h"
 #include "playback_order.h"
 #include "preferences.h"
+#include "version.h"
 
-DECLARE_COMPONENT_VERSION("Album Skipper", "0.1.0",
+DECLARE_COMPONENT_VERSION("Album Skipper", ALBUM_SKIPPER_VERSION,
     "Album Skipper (foo_album_skipper) is a foobar2000 component for Windows x64. "
     "Its Playback menu commands let you move between albums and discs, even while you browse another playlist.");
 VALIDATE_COMPONENT_FILENAME("foo_album_skipper.dll");

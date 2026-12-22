@@ -1,6 +1,19 @@
 #requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 
+$header = Get-Content -LiteralPath "$PSScriptRoot\src\version.h" -Raw
+if ($header -cnotmatch '(?m)^#define\s+ALBUM_SKIPPER_VERSION\s+"([0-9]+(?:\.[0-9]+){1,2})"\s*$') {
+    throw 'Set ALBUM_SKIPPER_VERSION in src/version.h to major.minor or major.minor.patch.'
+}
+$version = $Matches[1]
+$parts = $version.Split('.')
+foreach ($part in $parts) {
+    if ($part -notmatch '^(0|[1-9][0-9]{0,4})$' -or [int]$part -gt 65535) {
+        throw "Invalid version '$version'. Use numbers from 0 to 65535 without leading zeros."
+    }
+}
+$numericVersion = ($parts + @('0', '0'))[0..3] -join '.'
+
 $msbuild = (Get-Command MSBuild.exe -ErrorAction SilentlyContinue).Source
 if (-not $msbuild) {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -23,11 +36,18 @@ foreach ($platform in 'x64', 'ARM64EC') {
 
     $entryName = $platform.ToLowerInvariant() + '/foo_album_skipper.dll'
     $files[$entryName] = "$PSScriptRoot\build\$platform\Release\foo_album_skipper.dll"
+    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($files[$entryName])
+    $fileVersion = $info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart
+    $productVersion = $info.ProductMajorPart, $info.ProductMinorPart, $info.ProductBuildPart, $info.ProductPrivatePart
+    if ($info.FileVersion -ne $version -or $info.ProductVersion -ne $version -or
+        ($fileVersion -join '.') -ne $numericVersion -or ($productVersion -join '.') -ne $numericVersion) {
+        throw "The $platform DLL does not match version $version from src/version.h."
+    }
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $dist = "$PSScriptRoot\dist"
-$package = "$dist\foo_album_skipper.fb2k-component"
+$package = "$dist\foo_album_skipper-$version.fb2k-component"
 [void][System.IO.Directory]::CreateDirectory($dist)
 $temporary = Join-Path $dist ([System.IO.Path]::GetRandomFileName())
 

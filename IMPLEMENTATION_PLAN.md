@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. Step 8 extends the package from step 4 to include both x64 and ARM64EC in `dist/foo_album_skipper.fb2k-component`. The [README](README.md) describes the component's behavior and provides examples.
+Step 5 supersedes the original focus and playback rules in steps 2 and 3. Step 6 updates the playlist boundary rule in step 2. Step 8 extends the package from step 4 to include both x64 and ARM64EC. Step 9 adds the version to the package name. The [README](README.md) describes the component's behavior and provides examples.
 
 ## 1. Set up the component
 
@@ -83,3 +83,10 @@ All 1,178 navigation checks, both x64 component builds and the Release package c
 The package build passed under Windows PowerShell 5.1 and PowerShell 7, including all 1,178 x64 navigation checks. DUMPBIN confirmed the x64 and ARM64EC headers and the `foobar2000_get_interface` export in both DLLs. Both contained the license and third-party notices.
 
 The x64 DLL extracted from the package passed 973 checks in portable foobar2000 2.26.4 and 1,645 after restart on a full rerun. In the first run after restart, the probe observed neither the playing row nor the new track event at one 155 ms check. The cause remains unknown. The portable tests used a manual copy of the DLL and did not exercise the installer's architecture selection.
+
+## 9. Version the component and package
+
+- [x] Use `src/version.h` for the version reported to foobar2000 and the Windows file and product versions of both DLLs.
+- [x] Validate both DLLs and publish `dist/foo_album_skipper-<version>.fb2k-component` without changing the archive layout.
+
+Windows PowerShell 5.1 and PowerShell 7 both built and verified the 1.0 package, including all 1,178 navigation checks. Portable foobar2000 2.26.4 x64 reported the expected versions for the DLLs extracted from the 1.0 and 1.0.1 packages. In an isolated build, changing only the header from 1.0.1 to 2.12 updated both DLLs and left the earlier package byte-for-byte unchanged.

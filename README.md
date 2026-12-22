@@ -8,7 +8,7 @@ One package contains both the x64 and ARM64EC versions. foobar2000 for Windows s
 
 1. Open the copy of foobar2000 where you want to use Album Skipper.
 2. Go to **File → Preferences → Components** and choose **Install…**.
-3. Select `foo_album_skipper.fb2k-component` without unpacking it. If you built it yourself, the file is in `dist`.
+3. Select the downloaded package (for example, `foo_album_skipper-1.0.fb2k-component`) without unpacking it. If you built it yourself, the file is in `dist`.
 4. Choose **OK** and confirm the restart. Open **Playback** and check that the four commands below are available.
 
 ## Playback menu
@@ -94,7 +94,13 @@ Run the following command from the repository root.
 .\build.ps1
 ```
 
-The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests on x64 and builds both Release DLLs. Before publishing `dist/foo_album_skipper.fb2k-component`, it checks that the package contains exactly `x64/foo_album_skipper.dll` and `arm64ec/foo_album_skipper.dll` and compares each file's SHA-256 hash with its corresponding build. You can run the script without installing foobar2000.
+The script finds MSBuild on your PATH or through Visual Studio Installer. It runs the navigation tests on x64 and builds both Release DLLs. It checks the file and product versions of both DLLs before packaging them. Before publishing `dist/foo_album_skipper-<version>.fb2k-component`, it checks that the package contains exactly `x64/foo_album_skipper.dll` and `arm64ec/foo_album_skipper.dll` and compares each file's SHA-256 hash with its corresponding build. You can run the script without installing foobar2000.
+
+### Changing the version
+
+Edit `ALBUM_SKIPPER_VERSION` in [src/version.h](src/version.h) and run `.\build.ps1`. Use `major.minor` (for example, `1.0`) or `major.minor.patch` (for example, `1.0.1`). Each number must be between 0 and 65535 without leading zeros.
+
+The same version appears in foobar2000, the Windows file and product version strings, and the package name. Windows also stores a four-part numeric version, so `1.0` becomes `1.0.0.0`. Rebuilding replaces only the package for that version.
 
 ## License
 

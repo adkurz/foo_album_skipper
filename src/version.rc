@@ -1,0 +1,32 @@
+#include <winres.h>
+#include "version.h"
+
+1 VERSIONINFO
+ FILEVERSION ALBUM_SKIPPER_VERSION_NUMBERS
+ PRODUCTVERSION ALBUM_SKIPPER_VERSION_NUMBERS
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+ FILEFLAGS VS_FF_DEBUG
+#else
+ FILEFLAGS 0
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Album Skipper for foobar2000"
+            VALUE "FileVersion", ALBUM_SKIPPER_VERSION
+            VALUE "InternalName", "foo_album_skipper"
+            VALUE "OriginalFilename", "foo_album_skipper.dll"
+            VALUE "ProductName", "Album Skipper"
+            VALUE "ProductVersion", ALBUM_SKIPPER_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
