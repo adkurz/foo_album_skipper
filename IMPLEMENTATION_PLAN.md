@@ -1,6 +1,6 @@
 # Album Skipper implementation plan
 
-The [README](README.md) describes the four current Playback commands, navigation rules and build process. The build produces one package for x64 and ARM64EC at `dist/foo_album_skipper-<version>.fb2k-component`. The version comes from [src/version.h](src/version.h).
+The [README](README.md) describes the four current Playback commands, navigation rules and build process. The build produces one package for x86, x64 and ARM64EC at `dist/foo_album_skipper-<version>.fb2k-component`. The version comes from [src/version.h](src/version.h).
 
 ## Open checks
 
@@ -8,7 +8,7 @@ The [README](README.md) describes the four current Playback commands, navigation
 
 ## Implementation history
 
-Each step records the behavior and test results at that stage. Steps 5 and 6 changed playback and repeat behavior. Step 7 added disc navigation. Steps 8 and 9 extended the original x64 package to both architectures and added the version to its filename.
+Each step records the behavior and test results at that stage. Steps 5 and 6 changed playback and repeat behavior. Step 7 added disc navigation. Steps 8 through 10 added ARM64EC and x86 to the original x64 package and included the version in its filename.
 
 ### 1. Set up the component
 
@@ -97,3 +97,10 @@ The x64 DLL extracted from the package passed 973 checks in portable foobar2000 
 - [x] Validate both DLLs and publish `dist/foo_album_skipper-<version>.fb2k-component` without changing the archive layout.
 
 Windows PowerShell 5.1 and PowerShell 7 both built and verified the 1.0 package, including all 1,178 navigation checks. Portable foobar2000 2.26.4 x64 reported the expected versions for the DLLs extracted from the 1.0 and 1.0.1 packages. In an isolated build, changing only the header from 1.0.1 to 2.12 updated both DLLs and left the earlier package byte-for-byte unchanged.
+
+### 10. Include 32-bit foobar2000
+
+- [x] Add Win32 Debug and Release builds and run the navigation tests on x86 and x64.
+- [x] Place the x86 DLL at the archive root and keep the x64 and ARM64EC DLLs in their existing subdirectories.
+
+The Win32 Debug build passed. Windows PowerShell 5.1 and PowerShell 7 each passed all 1,178 navigation checks on both x86 and x64 and verified the versions, archive paths and hashes of all three Release DLLs. Portable foobar2000 2.26.5 x86 loaded the manually extracted x86 DLL and showed all four commands enabled directly under Playback. This check did not exercise the installer's architecture selection.

@@ -10,14 +10,14 @@ For implementation work, read the [implementation plan](IMPLEMENTATION_PLAN.md) 
 
 ## Component development
 
-- Target foobar2000 for Windows with x64 and ARM64EC builds. The local setup uses C++20, Visual Studio 2026, MSBuild, the v145 toolset, ATL and WTL. Install the C++ build tools and ATL for both x64 and ARM64/ARM64EC.
+- Target foobar2000 for Windows with x86 (Win32), x64 and ARM64EC builds. The local setup uses C++20, Visual Studio 2026, MSBuild, the v145 toolset, ATL and WTL. Install the C++ build tools and ATL for x86/x64 and ARM64/ARM64EC.
 - The local SDK and WTL are under `$HOME\Dev\fb2k\SDK` and `$HOME\Dev\fb2k\WTL`. Keep machine-specific paths, third-party trees and build outputs out of version control. The local `Directory.Build.targets` is outside this repository's parent directories. Configure the project's WTL include path explicitly.
 - Consult `foobar2000/foo_sample/mainmenu.cpp` in the SDK for command registration. Register all four commands directly under **Playback** and give each its own stable GUID. Never reuse sample GUIDs.
 
 ## Versioning and packaging
 
-- Change the version only through `ALBUM_SKIPPER_VERSION` in [src/version.h](src/version.h). Use `major.minor` or `major.minor.patch`. Keep the version reported to foobar2000, both DLLs' Windows file and product versions and the package name in sync.
-- Publish one `dist/foo_album_skipper-<version>.fb2k-component` package containing exactly `x64/foo_album_skipper.dll` and `arm64ec/foo_album_skipper.dll`. Preserve packages for other versions.
+- Change the version only through `ALBUM_SKIPPER_VERSION` in [src/version.h](src/version.h). Use `major.minor` or `major.minor.patch`. Keep the version reported to foobar2000, all three DLLs' Windows file and product versions and the package name in sync.
+- Publish one `dist/foo_album_skipper-<version>.fb2k-component` package containing exactly `foo_album_skipper.dll` (x86), `x64/foo_album_skipper.dll` and `arm64ec/foo_album_skipper.dll`. Preserve packages for other versions.
 
 ## Shared navigation rules
 
@@ -51,7 +51,7 @@ For implementation work, read the [implementation plan](IMPLEMENTATION_PLAN.md) 
 - Repeat the playback checks with the source playlist in the background and a different row focused there. Verify that the visible playlist stays active and retains its focus and selection.
 - Verify that a successful skip focuses and plays the destination in all three playback states. A failed skip while paused must preserve the paused track and playback position.
 - Check focus and playback independently, including when a different row is playing. Verify that only the final destination receives actions and that a failed search produces none.
-- Run `.\build.ps1` after changes to code, resources, versioning or the build process. It runs the navigation tests on x64, builds both Release DLLs, checks their versions and verifies the archive paths and SHA-256 hashes.
+- Run `.\build.ps1` after changes to code, resources, versioning or the build process. It runs the navigation tests on x86 and x64, builds all three Release DLLs, checks their versions and verifies the archive paths and SHA-256 hashes.
 - Use an isolated portable foobar2000 installation for player checks. Leave the user's regular installation and profile untouched. Report ARM64EC cross-compilation separately from player tests on Windows on Arm.
 - Report which checks ran, their outcomes and any remaining gaps. Distinguish SDK sample builds, component builds and tests inside foobar2000.
 

@@ -26,15 +26,23 @@ if (-not $msbuild) {
 }
 
 $options = '/nologo', '/verbosity:minimal', '/p:Configuration=Release'
-& $msbuild "$PSScriptRoot\tests\navigation_tests.vcxproj" /t:Test /p:Platform=x64 @options
-if ($LASTEXITCODE -ne 0) { throw 'Navigation tests failed.' }
+foreach ($platform in 'Win32', 'x64') {
+    & $msbuild "$PSScriptRoot\tests\navigation_tests.vcxproj" /t:Test "/p:Platform=$platform" @options
+    if ($LASTEXITCODE -ne 0) { throw "The $platform navigation tests failed." }
+}
 
+# foobar2000 expects the 32-bit DLL at the archive root.
+$entries = [ordered]@{
+    Win32   = 'foo_album_skipper.dll'
+    x64     = 'x64/foo_album_skipper.dll'
+    ARM64EC = 'arm64ec/foo_album_skipper.dll'
+}
 $files = [ordered]@{}
-foreach ($platform in 'x64', 'ARM64EC') {
+foreach ($platform in $entries.Keys) {
     & $msbuild "$PSScriptRoot\foo_album_skipper.vcxproj" /t:Build "/p:Platform=$platform" @options
     if ($LASTEXITCODE -ne 0) { throw "The $platform Release build failed." }
 
-    $entryName = $platform.ToLowerInvariant() + '/foo_album_skipper.dll'
+    $entryName = $entries[$platform]
     $files[$entryName] = "$PSScriptRoot\build\$platform\Release\foo_album_skipper.dll"
     $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($files[$entryName])
     $fileVersion = $info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart

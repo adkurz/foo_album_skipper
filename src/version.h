@@ -1,3 +1,3 @@
 #pragma once
 
-#define ALBUM_SKIPPER_VERSION "1.0"
+#define ALBUM_SKIPPER_VERSION "1.1"
